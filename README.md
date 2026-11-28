@@ -187,7 +187,7 @@ Where:
 - $t$ = Term (word).
 - $N$ = Total number of documents.
 - $DF(t)$ = Number of documents containing term $t$.
-- $\log$ = Logarithm, used to prevent the weights from becoming excessively large.
+- $\log$ used to prevent the weights from becoming excessively large.
 
 The inverse document frequency gives higher weights to rare words and lower weights to common words.
 
@@ -234,15 +234,13 @@ A document containing `PostgreSQL` frequently will receive a higher TF-IDF weigh
 
 ## 5. Important Technical Clarifications
 
-1. **Term-document matrix vs. inverted index:** What we described with rows representing words and columns representing documents is a term-document matrix. An inverted index is a related but different data structure that maps each term to a list of documents containing it (and potentially their positions and frequencies).
+1. **Term-document matrix vs. inverted index:** The word-document relationships can be represented as a matrix, where rows represent words and columns represent documents. Alternatively, they can be implemented using a map (dictionary), where each word maps directly to a list of documents containing it. This is called an inverted index and allows faster, more direct access to documents when searching for a specific word.
 
 2. **TF normalization:** Dividing by the total number of words is one possible TF normalization method. There are other variants, including raw frequency and logarithmically scaled frequency.
 
-3. **IDF formula:** The standard formula is `log(N / DF)`. Inverting the ratio and then taking its logarithm is mathematically equivalent.
-
-4. **Zero IDF:** In the basic formula, a word appearing in every document has an IDF of zero. Some implementations use smoothing to avoid zero values and handle edge cases.
-
-5. **Keyword search isn't necessarily just counting matching words:** TF-IDF is one way to score documents, but modern keyword search engines commonly use **BM25**, which builds on similar ideas and is generally more sophisticated.
+3. **Zero IDF:** In the basic formula, a word appearing in every document has an IDF of zero. Some implementations use smoothing to avoid zero values and handle edge cases.
+   
+4. **Keyword search isn't necessarily just counting matching words:** TF-IDF is one way to score documents, but modern keyword search engines commonly use **BM25**, which builds on similar ideas and is generally more sophisticated.
 
 ---
 

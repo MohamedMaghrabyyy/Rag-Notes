@@ -888,3 +888,17 @@ This happens for every user query.
 - **ANN:** Uses approximate search techniques to find nearby vectors more efficiently.
 - **HNSW:** A graph-based ANN algorithm that uses hierarchical layers to navigate the vector space efficiently.
 
+
+## 12. Vector Databases
+
+### 12.1 Designed for Vector Search
+- Designed to store high-dimensional vectors (embeddings).
+- Perform vector searches using ANN algorithms to find the most similar vectors.
+
+### 12.2 Outperform Relational Databases
+- Relational databases can perform vector searches, but typically use inefficient KNN searches.
+- Vector databases are specifically designed for this type of search.
+
+### 12.3 Optimized for ANN Search
+- Designed to build HNSW indexes and compute vector distances efficiently.
+- They scale well and perform searches quickly.

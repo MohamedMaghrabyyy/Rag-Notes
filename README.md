@@ -514,7 +514,6 @@ Where:
 
 
 
-
 ## 10. Evaluation Metrics
 
 Evaluations measure how effectively a retriever finds relevant documents for a given prompt.
@@ -541,7 +540,7 @@ $$
 - Retrieved relevant documents: 6
 
 $$
-Precision = \frac{6}{10} = 60%
+Precision = \frac{6}{10} = \frac{3}{5}
 $$
 
 **Recall:**
@@ -558,7 +557,7 @@ $$
 - Retrieved relevant documents: 6
 
 $$
-Recall = \frac{6}{20} = 30%
+Recall = \frac{6}{20} = \frac{3}{10}
 $$
 
 ### 10.2 Top-K, Precision@K and Recall@K
@@ -601,7 +600,7 @@ Imagine we have:
 There are 2 relevant documents in the top 3.
 
 $$
-Precision@3 = \frac{2}{3} \approx 66.7\%
+Precision@3 = \frac{2}{3}
 $$
 
 **Recall@3:**
@@ -609,7 +608,7 @@ $$
 There are 2 relevant documents in the top 3, out of 10 relevant documents in total.
 
 $$
-Recall@3 = \frac{2}{10} = 20\%
+Recall@3 = \frac{2}{10} = \frac{1}{5}
 $$
 
 **Precision@5:**
@@ -617,7 +616,7 @@ $$
 There are 3 relevant documents in the top 5.
 
 $$
-Precision@5 = \frac{3}{5} = 60\%
+Precision@5 = \frac{3}{5}
 $$
 
 **Recall@5:**
@@ -625,7 +624,7 @@ $$
 There are 3 relevant documents in the top 5, out of 10 relevant documents in total.
 
 $$
-Recall@5 = \frac{3}{10} = 30\%
+Recall@5 = \frac{3}{10}
 $$
 
 **Important distinction:**
@@ -662,11 +661,11 @@ Imagine the retriever returns the following results:
 
 | Rank | Document | Relevant? | Precision@Rank |
 |---|---|---|---|
-| 1 | Doc A | Yes | 1/1 = 100\% |
-| 2 | Doc B | No | 1/2 = 50\% |
-| 3 | Doc C | Yes | 2/3 = 66.7\% |
-| 4 | Doc D | No | 2/4 = 50\% |
-| 5 | Doc E | Yes | 3/5 = 60\% |
+| 1 | Doc A | Yes | 1/1 |
+| 2 | Doc B | No | 1/2 |
+| 3 | Doc C | Yes | 2/3 |
+| 4 | Doc D | No | 2/4 |
+| 5 | Doc E | Yes | 3/5 |
 
 Assume there are 4 relevant documents in the ground truth.
 
@@ -677,7 +676,7 @@ AP = \frac{1 + \frac{2}{3} + \frac{3}{5}}{4}
 $$
 
 $$
-AP \approx 56.7\%
+AP = \frac{17}{30}
 $$
 
 Notice that we divide by 4 because there are 4 relevant documents in the ground truth, even though we only retrieved 3 of them.
@@ -697,7 +696,7 @@ $$
 If the first relevant document appears at rank 3:
 
 $$
-RR = \frac{1}{3} \approx 0.333
+RR = \frac{1}{3}
 $$
 
 **Mean Reciprocal Rank (MRR):**
@@ -715,15 +714,15 @@ Imagine we have 3 prompts:
 | Prompt | Rank of first relevant document | Reciprocal Rank |
 |---|---|---|
 | Prompt 1 | 1 | 1 |
-| Prompt 2 | 2 | 0.5 |
-| Prompt 3 | 4 | 0.25 |
+| Prompt 2 | 2 | 1/2 |
+| Prompt 3 | 4 | 1/4 |
 
 $$
-MRR = \frac{1 + 0.5 + 0.25}{3}
+MRR = \frac{1 + \frac{1}{2} + \frac{1}{4}}{3}
 $$
 
 $$
-MRR = 0.583
+MRR = \frac{7}{12}
 $$
 
 A higher MRR means that relevant documents tend to appear closer to the top of the results.
@@ -739,13 +738,3 @@ A higher MRR means that relevant documents tend to appear closer to the top of t
 
 - MAP considers the positions of **all** relevant retrieved documents.
 - MRR only considers the position of the **first** relevant document.
-
-
-
-
-**Key takeaway:**
-
-- RRF combines rankings using reciprocal rank contributions.
-- Weighted rank fusion assigns different importance to each search method.
-- Weighted RRF combines both approaches.
-

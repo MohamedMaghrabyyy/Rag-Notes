@@ -138,6 +138,7 @@ Initially, we can assign:
 
 **Problem:** This ignores the frequency of words. A word appearing once gets the same value as a word appearing 20 times.
 
+
 ### 4.2 Term Frequency (TF)
 
 To solve this, instead of assigning `1` whenever a word exists, we increment its value every time it appears.
@@ -146,14 +147,19 @@ However, this introduces another problem: longer documents naturally have more o
 
 To address this, we normalize the frequency by dividing the number of occurrences of a word by the total number of words in the document.
 
-\[
-TF(t,d)=\frac{\text{Occurrences of }t\text{ in }d}{\text{Total words in }d}
-\]
+**Formula:**
+
+$$
+TF(t,d) =
+\frac{f_{t,d}}{|d|}
+$$
 
 Where:
 
-- `t` = term (word).
-- `d` = document.
+- $t$ = Term (word).
+- $d$ = Document.
+- $f_{t,d}$ = Number of times term $t$ appears in document $d$.
+- $|d|$ = Total number of words in document $d$.
 
 This gives us the **Term Frequency (TF)**.
 
@@ -169,15 +175,19 @@ To achieve this, we calculate the number of documents containing a particular wo
 
 This is called **Inverse Document Frequency (IDF)**.
 
-\[
-IDF(t)=\log\left(\frac{N}{DF(t)}\right)
-\]
+**Formula:**
+
+$$
+IDF(t) =
+\log\left(\frac{N}{DF(t)}\right)
+$$
 
 Where:
 
-- `N` = Total number of documents.
-- `DF(t)` = Number of documents containing term `t`.
-- `log` = Logarithm, used to prevent the weights from becoming excessively large.
+- $t$ = Term (word).
+- $N$ = Total number of documents.
+- $DF(t)$ = Number of documents containing term $t$.
+- $\log$ = Logarithm, used to prevent the weights from becoming excessively large.
 
 The inverse document frequency gives higher weights to rare words and lower weights to common words.
 
@@ -185,9 +195,20 @@ The inverse document frequency gives higher weights to rare words and lower weig
 
 Finally, we multiply the term frequency by the inverse document frequency.
 
-\[
-TFIDF(t,d)=TF(t,d)\times IDF(t)
-\]
+**Formula:**
+
+$$
+TFIDF(t,d) = TF(t,d) \times IDF(t)
+$$
+
+Expanding the formula:
+
+$$
+TFIDF(t,d) =
+\frac{f_{t,d}}{|d|}
+\times
+\log\left(\frac{N}{DF(t)}\right)
+$$
 
 This is called **Term Frequency–Inverse Document Frequency (TF-IDF)**.
 
@@ -195,6 +216,7 @@ The final weight of a word depends on:
 
 1. How frequently it appears in a particular document.
 2. How rare it is across the entire document collection.
+
 
 **Example:**
 

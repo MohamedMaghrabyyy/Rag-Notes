@@ -257,3 +257,101 @@ A document containing `PostgreSQL` frequently will receive a higher TF-IDF weigh
 | IDF | Measures how important a term is based on how rare it is across documents. |
 | TF-IDF | Combines TF and IDF to score terms in documents. |
 | Inverted index | Maps terms to the documents containing them. |
+
+
+## 7. Keyword Search: BM25
+
+**BM25 (Best Matching 25)** is a ranking algorithm used in keyword search retrieval. It builds upon TF-IDF by introducing two important improvements:
+
+1. Term frequency saturation.
+2. Document length normalization.
+
+### 7.1 BM25 Formula
+
+$$
+BM25(D,Q) =
+\sum_{t \in Q}
+IDF(t)
+\times
+\frac{
+f(t,D)(k_1+1)
+}{
+f(t,D)+k_1\left(1-b+b\frac{|D|}{avgdl}\right)
+}
+$$
+
+Where:
+
+- $D$ = Document.
+- $Q$ = Search query.
+- $t$ = Term (word) in the query.
+- $f(t,D)$ = Frequency of term $t$ in document $D$.
+- $IDF(t)$ = Inverse document frequency of term $t$.
+- $|D|$ = Length of the document.
+- $avgdl$ = Average length of all documents.
+- $k_1$ = Term frequency saturation parameter.
+- $b$ = Document length normalization parameter.
+
+### 7.2 Tunable Parameters
+
+BM25 has two main tunable parameters:
+
+#### 1. Term Frequency Saturation ($k_1$)
+
+Term frequency saturation means that having a keyword 20 times instead of 10 doesn't mean doubling the relevance of the document.
+
+In other words, **the more frequently a word appears, the less additional benefit we get from repeating it.**
+
+- Typical range: `1.2 – 2.0`.
+- Higher values allow term frequency to have a greater influence on the score.
+- Lower values cause saturation to happen faster.
+
+#### 2. Document Length Normalization ($b$)
+
+Document length normalization adjusts the score based on the document's length relative to the average document length.
+
+Longer documents are generally normalized downward, while shorter documents can receive a relative boost.
+
+- Range: `0 – 1`.
+- `b = 0`: No document length normalization.
+- `b = 1`: Full document length normalization.
+
+### 7.3 How BM25 Works
+
+BM25 calculates the score of a query term in a particular document.
+
+The process:
+
+1. Take a query containing multiple words.
+2. Calculate the BM25 score for each query term in a document.
+3. Sum the scores of all query terms to get the document's total score.
+4. Repeat for every document.
+5. Sort the documents by their total scores.
+6. Retrieve the highest-ranking documents.
+
+### 7.4 BM25 vs. TF-IDF
+
+BM25 builds upon the ideas behind TF-IDF by introducing improvements to its scoring mechanism.
+
+| Feature | TF-IDF | BM25 |
+|---|---|---|
+| Term frequency | Yes | Yes, with saturation |
+| Document length normalization | Basic normalization depends on TF variant | Explicit normalization |
+| Keyword rarity (IDF) | Yes | Yes |
+| Term frequency saturation | No | Yes |
+
+**Advantages of BM25:**
+
+- Similar computational cost to traditional TF-IDF retrieval.
+- Generally better retrieval performance in many keyword-search scenarios.
+- More flexibility through tunable parameters.
+- Widely used as a standard ranking algorithm for keyword search retrieval.
+- Provides keyword-based matching, making it useful when exact terms matter.
+
+**Key takeaway:**
+
+- TF-IDF considers term frequency, document length (depending on normalization), and keyword rarity.
+- BM25 builds upon these concepts by introducing explicit document length normalization and term frequency saturation.
+
+**Important:** BM25 doesn't replace keyword matching with semantic understanding. It remains a keyword-based retrieval algorithm, which is why it complements semantic search so well in hybrid RAG systems.
+

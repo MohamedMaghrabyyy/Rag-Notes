@@ -511,6 +511,102 @@ Where:
 - $k$ = RRF hyperparameter.
 - `0.8` and `0.2` = Weights assigned to semantic and keyword search, respectively.
 
+
+
+## 10. Evaluation Metrics
+
+Evaluations measure how effectively a retriever finds relevant documents for a given prompt.
+
+An evaluation dataset generally consists of three components:
+
+1. **Prompts:** A collection of queries that we want to test.
+2. **Set of documents:** The documents available to the retriever.
+3. **Ground truth:** The expected relevant documents for each prompt, allowing us to determine which retrieved documents are relevant and which aren't.
+
+### 10.1 Precision and Recall
+
+**Precision:**
+
+Measures how many of the retrieved documents are actually relevant.
+
+$$
+Precision = \frac{\text{Retrieved relevant documents}}{\text{Total retrieved documents}}
+$$
+
+**Recall:**
+
+Measures how many of the relevant documents were successfully retrieved.
+
+$$
+Recall = \frac{\text{Retrieved relevant documents}}{\text{Total relevant documents}}
+$$
+
+### 10.2 Top-K, Precision@K and Recall@K
+
+**Top-K:** The first K documents in the retriever's ranked results.
+
+Changing K can affect both precision and recall.
+
+- **Precision@K:** Precision calculated using only the top K retrieved documents.
+- **Recall@K:** Recall calculated using only the top K retrieved documents.
+
+### 10.3 Mean Average Precision (MAP)
+
+MAP evaluates both the relevance of retrieved documents and how well they are ranked.
+
+The process:
+
+1. Calculate **Precision@K** at every rank (e.g., precision at the first result, then the first two, then the first three, and so on).
+2. Consider only the ranks at which a relevant document was retrieved.
+3. Sum the precision values at those ranks.
+4. Divide the sum by the **total number of relevant documents in the ground truth**.
+
+The result is called **Average Precision (AP)**.
+
+We then repeat this process across multiple prompts and calculate the average AP to get **Mean Average Precision (MAP)**.
+
+$$
+MAP = \frac{1}{N}\sum_{i=1}^{N} AP_i
+$$
+
+Where:
+- $N$ = Number of prompts.
+- $AP_i$ = Average Precision for prompt $i$.
+
+**Important:** The denominator in AP is the total number of relevant documents for that prompt, not necessarily the number successfully retrieved. This penalizes the retriever for missing relevant documents.
+
+### 10.4 Mean Reciprocal Rank (MRR)
+
+**Reciprocal Rank (RR):**
+
+Measures how high the first relevant document appears in the retrieved results.
+
+$$
+RR = \frac{1}{\text{Rank of the first relevant document}}
+$$
+
+**Mean Reciprocal Rank (MRR):**
+
+We calculate the reciprocal rank for each prompt and then take the average across all prompts.
+
+$$
+MRR = \frac{1}{N}\sum_{i=1}^{N} RR_i
+$$
+
+A higher MRR means that relevant documents tend to appear closer to the top of the results.
+
+### 10.5 Important Notes
+
+- **Recall / Recall@K:** Measures how effectively the retriever finds relevant documents. Recall@K is particularly important when we want to ensure that as many relevant documents as possible are retrieved within a limited number of results.
+- **Precision / Precision@K:** Measures how many of the retrieved documents are actually relevant, helping assess the amount of irrelevant information being retrieved.
+- **MAP:** Evaluates both relevance and ranking effectiveness across the entire list of retrieved results.
+- **MRR:** Focuses on the very top of the results, measuring how quickly the retriever finds its first relevant document.
+
+**Key distinction:**
+- MAP considers the positions of **all** relevant retrieved documents.
+- MRR only considers the position of the **first** relevant document.
+
+
 **Key takeaway:**
 
 - RRF combines rankings using reciprocal rank contributions.

@@ -738,3 +738,20 @@ A higher MRR means that relevant documents tend to appear closer to the top of t
 
 - MAP considers the positions of **all** relevant retrieved documents.
 - MRR only considers the position of the **first** relevant document.
+
+
+**The K Trade-off:**
+
+Increasing K generally increases recall because the retriever returns more documents, increasing the chance of retrieving relevant ones.
+
+However, it also means:
+- More irrelevant documents may be retrieved, potentially decreasing precision.
+- More tokens are consumed when these documents are passed to the LLM.
+- More processing time is required, increasing latency and potentially cost.
+
+Therefore, we need to balance retrieving enough relevant documents with avoiding unnecessary context.
+
+**Typical K values:**
+
+Many RAG systems use K values between 5 and 20, depending on the dataset, retrieval quality, and available context window.
+

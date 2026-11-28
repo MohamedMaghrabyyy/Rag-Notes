@@ -755,3 +755,136 @@ Therefore, we need to balance retrieving enough relevant documents with avoiding
 
 Many RAG systems use K values between 5 and 20, depending on the dataset, retrieval quality, and available context window.
 
+
+
+## 11. KNN, ANN and HNSW
+
+### 11.1 KNN (K-Nearest Neighbors)
+
+KNN is the brute-force approach to finding the nearest vectors.
+
+The process:
+
+1. Generate an embedding for the user's prompt.
+2. Calculate the distance between the query embedding and every document embedding.
+3. Sort the documents by distance (ascending) or similarity (descending).
+4. Return the top K documents.
+
+The complexity of calculating distances is approximately:
+
+$$
+O(N \times D)
+$$
+
+Where:
+- N = Number of document vectors.
+- D = Number of dimensions in each vector.
+
+This becomes expensive at scale because every query requires comparing the query against all document vectors.
+
+### 11.2 ANN (Approximate Nearest Neighbors)
+
+ANN algorithms aim to find the nearest vectors without comparing the query against every single vector.
+
+One approach is to use a **Proximity Graph**.
+
+**How the graph is constructed:**
+
+1. Compute distances between document vectors.
+2. Add one node to the graph for each document vector.
+3. Connect each node to its nearest neighbors.
+4. This creates a web-like structure where nodes are connected to nearby nodes.
+
+A naive approach to constructing this graph would calculate the distance between every pair of vectors.
+
+The number of pairwise comparisons would be:
+
+$$
+\frac{N(N-1)}{2}
+$$
+
+This has a complexity of O(N²), which is expensive for large datasets.
+
+**How ANN search works:**
+
+1. Start at an entry node in the graph.
+2. Calculate the distance between the query and the current node's neighbors.
+3. Move towards a neighbor that is closer to the query.
+4. Repeat the process to navigate towards the query's nearest neighbors.
+5. Return the best candidates found.
+
+Instead of comparing the query against every document vector, we navigate through the graph to find nearby vectors.
+
+The search is approximate, meaning it doesn't guarantee that we find the mathematically exact nearest neighbors.
+
+### 11.3 HNSW (Hierarchical Navigable Small World)
+
+HNSW improves graph-based ANN search by introducing multiple hierarchical layers.
+
+**How the layers are organized:**
+
+- Layer 0 contains all document vectors.
+- Layer 1 contains a smaller subset of the vectors.
+- Layer 2 contains an even smaller subset.
+- Higher layers become progressively sparser.
+
+**Sparse** means that there are relatively fewer nodes and connections compared to a dense graph.
+
+Each upper layer provides a smaller graph that allows us to navigate larger distances more efficiently.
+
+**How HNSW search works:**
+
+1. Start at an entry node in the top layer.
+2. Navigate through its neighbors, moving towards nodes closer to the query.
+3. Once we cannot find a closer neighbor in that layer, descend to the next layer.
+4. Use the closest node found in the previous layer as the starting point.
+5. Repeat the process until reaching Layer 0.
+6. Perform a broader search in Layer 0 to find the best candidate vectors and return the top K.
+
+HNSW explores multiple promising candidates rather than necessarily following a single path.
+
+**Why is HNSW efficient?**
+
+- Upper layers allow us to navigate large distances quickly.
+- Lower layers allow us to explore the relevant region more thoroughly.
+- We avoid comparing the query against every document vector.
+
+HNSW trades additional indexing time and memory usage for faster queries.
+
+### 11.4 Indexing vs. Retrieval in RAG
+
+An important distinction is that **indexing and retrieval are two separate operations**.
+
+**1. Indexing (Preparing the Knowledge Base)**
+
+This happens when we initially ingest documents or when the knowledge base changes.
+
+1. Collect documents.
+2. Split documents into chunks.
+3. Generate embeddings for the chunks.
+4. Store the embeddings in a vector database.
+5. Build the ANN index (e.g., an HNSW graph).
+
+**2. Retrieval (Finding Relevant Documents)**
+
+This happens for every user query.
+
+1. Generate an embedding for the user's prompt.
+2. Search the existing vector index using ANN.
+3. Retrieve the top K most relevant chunks.
+4. Add those chunks to the LLM's prompt.
+5. The LLM generates an answer using the retrieved context.
+
+**Important distinction:**
+
+- We don't rebuild the index for every user query.
+- When new documents are added, their embeddings are generated and the index is updated.
+- When documents change or are deleted, the corresponding index entries need to be updated or removed.
+- A full index rebuild may be necessary depending on the implementation and the extent of the changes.
+
+**Key takeaway:**
+
+- **KNN:** Compares the query against every vector to find the exact nearest neighbors.
+- **ANN:** Uses approximate search techniques to find nearby vectors more efficiently.
+- **HNSW:** A graph-based ANN algorithm that uses hierarchical layers to navigate the vector space efficiently.
+

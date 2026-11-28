@@ -360,3 +360,72 @@ BM25 builds upon the ideas behind TF-IDF by introducing improvements to its scor
 
 **Important:** BM25 doesn't replace keyword matching with semantic understanding. It remains a keyword-based retrieval algorithm, which is why it complements semantic search so well in hybrid RAG systems.
 
+
+# 8. Semantic Search
+
+Similar to keyword search, semantic search represents the prompt and documents as vectors and calculates how close they are to each other.
+
+The main difference is that keyword search focuses on matching words, while semantic search uses an **embedding model** to capture meaning.
+
+## 8.1 Embedding Models
+
+An embedding model maps text into a point in a multidimensional space, represented by a vector.
+
+- Text with similar meanings tends to have vectors close to each other.
+- Text with different meanings tends to have vectors further apart.
+
+These points can be represented in 2, 3, or even thousands of dimensions. Although visualizing thousands of dimensions is impossible for us, the same mathematical principles still apply.
+
+Embedding models can generate embeddings for:
+- Individual words.
+- Sentences.
+- Paragraphs.
+- Entire documents.
+
+The level of text being embedded depends on the model and how it is used.
+
+## 8.2 Measuring Similarity
+
+There are different ways to measure the similarity or distance between vectors.
+
+### Euclidean Distance
+
+Measures the straight-line distance between two points (the shortest distance between them).
+
+Smaller distances indicate that the vectors are closer together.
+
+However, in high-dimensional spaces, distances can become less meaningful for distinguishing between vectors, which is one reason other similarity measures are commonly used for embeddings.
+
+### Cosine Similarity
+
+Measures the cosine of the angle between two vectors, checking how similar their directions are.
+
+- `1` = Same direction (most similar).
+- `0` = Perpendicular vectors (no directional similarity).
+- `-1` = Opposite directions (least similar).
+
+Higher cosine similarity means the vectors point in more similar directions.
+
+### Dot Product
+
+Measures the product of the magnitudes of two vectors and the cosine of the angle between them.
+
+$$
+A \cdot B = |A| \times |B| \times \cos(\theta)
+$$
+
+- Positive value = Vectors point generally in the same direction.
+- `0` = Vectors are perpendicular.
+- Negative value = Vectors point generally in opposite directions.
+
+Higher dot products generally indicate greater similarity, but unlike cosine similarity, dot product is also affected by vector magnitudes.
+
+## 8.3 How Semantic Search Works
+
+1. The embedding model converts all documents into vectors.
+2. The user's prompt is also converted into a vector using the same embedding model.
+3. The similarity between the prompt vector and each document vector is calculated.
+4. Documents are ranked based on their similarity scores.
+5. The highest-ranking documents are retrieved and used in the augmented prompt.
+
+

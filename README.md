@@ -513,6 +513,7 @@ Where:
 
 
 
+
 ## 10. Evaluation Metrics
 
 Evaluations measure how effectively a retriever finds relevant documents for a given prompt.
@@ -533,12 +534,30 @@ $$
 Precision = \frac{\text{Retrieved relevant documents}}{\text{Total retrieved documents}}
 $$
 
+**Example:**
+
+- Total retrieved documents: 10
+- Retrieved relevant documents: 6
+
+$$
+Precision = \frac{6}{10} = 60\%
+$$
+
 **Recall:**
 
 Measures how many of the relevant documents were successfully retrieved.
 
 $$
 Recall = \frac{\text{Retrieved relevant documents}}{\text{Total relevant documents}}
+$$
+
+**Example:**
+
+- Total relevant documents in the ground truth: 20
+- Retrieved relevant documents: 6
+
+$$
+Recall = \frac{6}{20} = 30\%
 $$
 
 ### 10.2 Top-K, Precision@K and Recall@K
@@ -549,6 +568,69 @@ Changing K can affect both precision and recall.
 
 - **Precision@K:** Precision calculated using only the top K retrieved documents.
 - **Recall@K:** Recall calculated using only the top K retrieved documents.
+
+**Precision@K Formula:**
+
+$$
+Precision@K = \frac{\text{Relevant documents in top K}}{K}
+$$
+
+**Recall@K Formula:**
+
+$$
+Recall@K = \frac{\text{Relevant documents in top K}}{\text{Total relevant documents}}
+$$
+
+**Example:**
+
+Imagine we have:
+- 10 relevant documents in the ground truth.
+- The retriever returns the following top 5 documents:
+
+| Rank | Document | Relevant? |
+|---|---|---|
+| 1 | Doc A | Yes |
+| 2 | Doc B | No |
+| 3 | Doc C | Yes |
+| 4 | Doc D | No |
+| 5 | Doc E | Yes |
+
+**Precision@3:**
+
+There are 2 relevant documents in the top 3.
+
+$$
+Precision@3 = \frac{2}{3} = 66.7\%
+$$
+
+**Recall@3:**
+
+There are 2 relevant documents in the top 3, out of 10 relevant documents in total.
+
+$$
+Recall@3 = \frac{2}{10} = 20\%
+$$
+
+**Precision@5:**
+
+There are 3 relevant documents in the top 5.
+
+$$
+Precision@5 = \frac{3}{5} = 60\%
+$$
+
+**Recall@5:**
+
+There are 3 relevant documents in the top 5, out of 10 relevant documents in total.
+
+$$
+Recall@5 = \frac{3}{10} = 30\%
+$$
+
+**Important distinction:**
+
+- Precision@K divides by K.
+- Recall@K divides by the total number of relevant documents in the ground truth.
 
 ### 10.3 Mean Average Precision (MAP)
 
@@ -573,7 +655,31 @@ Where:
 - $N$ = Number of prompts.
 - $AP_i$ = Average Precision for prompt $i$.
 
-**Important:** The denominator in AP is the total number of relevant documents for that prompt, not necessarily the number successfully retrieved. This penalizes the retriever for missing relevant documents.
+**Example:**
+
+Imagine the retriever returns the following results:
+
+| Rank | Document | Relevant? | Precision@Rank |
+|---|---|---|---|
+| 1 | Doc A | Yes | 1/1 = 100% |
+| 2 | Doc B | No | 1/2 = 50% |
+| 3 | Doc C | Yes | 2/3 = 66.7% |
+| 4 | Doc D | No | 2/4 = 50% |
+| 5 | Doc E | Yes | 3/5 = 60% |
+
+Assume there are 4 relevant documents in the ground truth.
+
+We only consider the precision values at ranks where relevant documents were retrieved (1, 3, and 5).
+
+$$
+AP = \frac{1 + \frac{2}{3} + \frac{3}{5}}{4}
+$$
+
+$$
+AP = \frac{2.267}{4} = 56.7\%
+$$
+
+Notice that we divide by 4 because there are 4 relevant documents in the ground truth, even though we only retrieved 3 of them.
 
 ### 10.4 Mean Reciprocal Rank (MRR)
 
@@ -585,12 +691,38 @@ $$
 RR = \frac{1}{\text{Rank of the first relevant document}}
 $$
 
+**Example:**
+
+If the first relevant document appears at rank 3:
+
+$$
+RR = \frac{1}{3} = 0.333
+$$
+
 **Mean Reciprocal Rank (MRR):**
 
 We calculate the reciprocal rank for each prompt and then take the average across all prompts.
 
 $$
 MRR = \frac{1}{N}\sum_{i=1}^{N} RR_i
+$$
+
+**Example:**
+
+Imagine we have 3 prompts:
+
+| Prompt | Rank of first relevant document | Reciprocal Rank |
+|---|---|---|
+| Prompt 1 | 1 | 1 |
+| Prompt 2 | 2 | 0.5 |
+| Prompt 3 | 4 | 0.25 |
+
+$$
+MRR = \frac{1 + 0.5 + 0.25}{3}
+$$
+
+$$
+MRR = 0.583
 $$
 
 A higher MRR means that relevant documents tend to appear closer to the top of the results.
@@ -603,8 +735,10 @@ A higher MRR means that relevant documents tend to appear closer to the top of t
 - **MRR:** Focuses on the very top of the results, measuring how quickly the retriever finds its first relevant document.
 
 **Key distinction:**
+
 - MAP considers the positions of **all** relevant retrieved documents.
 - MRR only considers the position of the **first** relevant document.
+
 
 
 **Key takeaway:**

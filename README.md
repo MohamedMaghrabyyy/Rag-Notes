@@ -261,7 +261,7 @@ A document containing `PostgreSQL` frequently will receive a higher TF-IDF weigh
 
 ## 7. Keyword Search: BM25
 
-**BM25 (Best Matching 25)** is a ranking algorithm used in keyword search retrieval. It builds upon TF-IDF by introducing two important improvements:
+**BM25 (Best Matching 25)** is the standard algorithm used in keyword search retrieval. It builds upon TF-IDF by introducing two important improvements:
 
 1. Term frequency saturation.
 2. Document length normalization.

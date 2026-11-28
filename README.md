@@ -541,7 +541,7 @@ $$
 - Retrieved relevant documents: 6
 
 $$
-Precision = \frac{6}{10} = 60\%
+Precision = \frac{6}{10} = 60%
 $$
 
 **Recall:**
@@ -558,7 +558,7 @@ $$
 - Retrieved relevant documents: 6
 
 $$
-Recall = \frac{6}{20} = 30\%
+Recall = \frac{6}{20} = 30%
 $$
 
 ### 10.2 Top-K, Precision@K and Recall@K

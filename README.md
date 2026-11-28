@@ -514,6 +514,7 @@ Where:
 
 
 
+
 ## 10. Evaluation Metrics
 
 Evaluations measure how effectively a retriever finds relevant documents for a given prompt.
@@ -600,7 +601,7 @@ Imagine we have:
 There are 2 relevant documents in the top 3.
 
 $$
-Precision@3 = \frac{2}{3} = 66.7\%
+Precision@3 = \frac{2}{3} \approx 66.7\%
 $$
 
 **Recall@3:**
@@ -661,11 +662,11 @@ Imagine the retriever returns the following results:
 
 | Rank | Document | Relevant? | Precision@Rank |
 |---|---|---|---|
-| 1 | Doc A | Yes | 1/1 = 100% |
-| 2 | Doc B | No | 1/2 = 50% |
-| 3 | Doc C | Yes | 2/3 = 66.7% |
-| 4 | Doc D | No | 2/4 = 50% |
-| 5 | Doc E | Yes | 3/5 = 60% |
+| 1 | Doc A | Yes | 1/1 = 100\% |
+| 2 | Doc B | No | 1/2 = 50\% |
+| 3 | Doc C | Yes | 2/3 = 66.7\% |
+| 4 | Doc D | No | 2/4 = 50\% |
+| 5 | Doc E | Yes | 3/5 = 60\% |
 
 Assume there are 4 relevant documents in the ground truth.
 
@@ -676,7 +677,7 @@ AP = \frac{1 + \frac{2}{3} + \frac{3}{5}}{4}
 $$
 
 $$
-AP = \frac{2.267}{4} = 56.7\%
+AP \approx 56.7\%
 $$
 
 Notice that we divide by 4 because there are 4 relevant documents in the ground truth, even though we only retrieved 3 of them.
@@ -696,7 +697,7 @@ $$
 If the first relevant document appears at rank 3:
 
 $$
-RR = \frac{1}{3} = 0.333
+RR = \frac{1}{3} \approx 0.333
 $$
 
 **Mean Reciprocal Rank (MRR):**
@@ -738,6 +739,7 @@ A higher MRR means that relevant documents tend to appear closer to the top of t
 
 - MAP considers the positions of **all** relevant retrieved documents.
 - MRR only considers the position of the **first** relevant document.
+
 
 
 

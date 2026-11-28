@@ -119,13 +119,16 @@ One common approach used for this is **TF-IDF (Term Frequency–Inverse Document
 
 Let's understand how it works step by step.
 
+
 ### 4.1 Binary Term-Document Matrix
 
 First, we create a vocabulary containing all the unique words in the system's documents.
 
-Then, we create a vector for each document based on this vocabulary.
+Then, for every document, we create a **sparse vector** containing an entry for every word in the system's vocabulary. Initially, all values are set to `0`.
 
-These vectors can be gathered into a **sparse term-document matrix**, where:
+A **sparse vector** is a vector in which most values are zero. Instead of storing all these zeros, we can store only the non-zero values to save memory.
+
+We then arrange these vectors in a grid to create a **sparse term-document matrix**, where:
 
 - Each column represents a document.
 - Each row represents a word.
@@ -137,6 +140,8 @@ Initially, we can assign:
 - `0` if it doesn't.
 
 **Problem:** This ignores the frequency of words. A word appearing once gets the same value as a word appearing 20 times.
+
+**Note:** An alternative way to organize the same word-document relationships is using an **inverted index**, where we start with a word and map it directly to the documents containing it. This is commonly implemented using a map (dictionary).
 
 
 ### 4.2 Term Frequency (TF)

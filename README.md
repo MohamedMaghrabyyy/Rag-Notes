@@ -1410,3 +1410,136 @@ During each new generation step, the Transformer processes the expanded sequence
 - Each layer performs its own attention calculations.
 - Each generation step predicts one new token.
 - The model repeats generation until it reaches the end of the response.
+
+
+
+# 19. LLM Sampling Strategies
+
+Sampling strategies control how an LLM selects the next token from its probability distribution.
+
+## 19.1 Probability Distribution
+
+After processing the input, the LLM assigns a probability to every token in its vocabulary.
+
+- **Peaked distribution:** A small number of tokens have high probabilities. The model has a stronger preference for certain tokens.
+- **Flat distribution:** Probabilities are more evenly distributed. The model has less preference for a particular token.
+
+Note: A peaked distribution does not necessarily mean the model is factually certain. It can still confidently generate an incorrect answer.
+
+## 19.2 Greedy Decoding
+
+Greedy decoding always selects the token with the highest probability.
+
+This makes token selection deterministic for a fixed input and model configuration.
+
+Disadvantages:
+- Can produce repetitive or generic text.
+- Can get stuck in repetitive generation patterns.
+- Often produces less diverse and creative responses.
+
+It can be useful when predictable output is desirable, such as some code generation and structured output tasks.
+
+However, it does not guarantee factual correctness.
+
+## 19.3 Temperature
+
+Temperature controls the sharpness (or flatness) of the probability distribution.
+
+- `T = 1`: Original probability distribution.
+- `T < 1`: Makes the distribution sharper. High-probability tokens become more dominant.
+- `T > 1`: Makes the distribution flatter. Lower-probability tokens become relatively more likely.
+- `T → 0`: Approaches greedy decoding.
+
+Temperature is applied to logits before converting them into probabilities using softmax.
+
+Formula:
+
+\[
+P_i = \frac{e^{z_i/T}}{\sum_j e^{z_j/T}}
+\]
+
+Where:
+- \(z_i\) = Logit of token i.
+- \(T\) = Temperature.
+- \(P_i\) = Probability of token i after applying temperature.
+
+**Important:** Temperature does not make the model smarter, more knowledgeable, or more accurate. It only changes the probability distribution and therefore influences token selection.
+
+## 19.4 Top-K Sampling
+
+Top-K restricts the candidate tokens to the K tokens with the highest probabilities.
+
+The model then samples from those candidates according to their probabilities.
+
+Example:
+
+If K = 3, only the three most probable tokens are considered.
+
+## 19.5 Top-P (Nucleus Sampling)
+
+Top-P selects the smallest set of tokens whose cumulative probability reaches or exceeds the specified P value.
+
+The model then samples from that set.
+
+Example:
+
+| Token | Probability |
+|---|---:|
+| A | 0.50 |
+| B | 0.25 |
+| C | 0.15 |
+| D | 0.07 |
+| E | 0.03 |
+
+If `Top-P = 0.8`, the selected tokens are A, B, and C because their cumulative probability is 0.9, which first reaches or exceeds 0.8.
+
+**Difference:**
+- Top-K uses a fixed number of candidate tokens.
+- Top-P uses a probability threshold, so the number of candidates can change.
+
+## 19.6 Token-Specific Strategies
+
+### Logit Bias
+
+Logit bias manually modifies the logits of specific tokens before sampling, making them more or less likely to be selected.
+
+Examples:
+- Discouraging certain profanity tokens.
+- Encouraging specific terminology.
+- Making certain tokens less likely to appear.
+
+Note: A word can consist of multiple tokens, so targeting a word may require modifying multiple token IDs.
+
+### Repetition Penalty
+
+Penalizes previously generated tokens to discourage repetition.
+
+Some implementations modify the logits of repeated tokens. The exact behavior depends on the implementation.
+
+## 19.7 Practical Tips
+
+| Use case | Suggested approach |
+|---|---|
+| Code generation | Low temperature; often greedy or constrained decoding |
+| Factual answers | Low temperature and controlled sampling |
+| Creative writing | Higher temperature for more diversity |
+| Structured output | Low temperature; constrained decoding when available |
+
+Top-P and Top-K are additional sampling controls. They are not necessarily required for every task.
+
+## 19.8 Quick Revision
+
+| Strategy | Purpose |
+|---|---|
+| Greedy decoding | Always selects the highest-probability token |
+| Temperature | Controls the sharpness of the probability distribution |
+| Top-K | Restricts candidates to the K most probable tokens |
+| Top-P | Restricts candidates based on cumulative probability |
+| Logit bias | Manually increases or decreases selected token logits |
+| Repetition penalty | Discourages repeated tokens |
+
+**Remember:**
+- Low temperature makes high-probability tokens more dominant.
+- High temperature makes the distribution flatter.
+- Temperature affects token selection, not the model's knowledge or accuracy.
+- Greedy decoding is deterministic, while sampling introduces randomness.

@@ -1661,3 +1661,167 @@ Some benchmarks eventually become saturated, with leading models approaching or 
 | Pairwise comparison | Comparing two model responses to the same prompt |
 
 **Remember:** A high benchmark score doesn't necessarily mean a model is better at every real-world task. Always consider the benchmark's scope and evaluation methodology.
+
+
+# 21. Prompt Engineering
+
+Prompt engineering involves designing instructions and providing the right context to an LLM to get better and more reliable outputs.
+
+## 21.1 Message Format
+
+A conversation with an LLM generally consists of messages with different roles:
+
+- **System:** High-level instructions, identity, role, behavior, desired tone, and constraints.
+- **User:** The user's input or query.
+- **Assistant:** The model's responses. It can also contain tool calls.
+- **Tool:** Results returned by an external tool.
+
+The exact roles and their priority can vary between APIs and platforms.
+
+## 21.2 Important Notes
+
+### 1. LLMs Are Stateless
+
+LLMs are generally stateless in the usual API sense, meaning they don't automatically remember previous API calls.
+
+To maintain a conversation, the application sends the relevant conversation history again with each request.
+
+The application is responsible for storing and managing that history.
+
+### 2. Message Serialization
+
+APIs often accept messages as structured JSON, but the model receives a serialized token sequence.
+
+Special tokens mark message boundaries, roles, and sometimes channels or tool calls.
+
+This allows the model to distinguish between different messages and their roles.
+
+### 3. Restricting Answers to Retrieved Documents
+
+In RAG, we can instruct the LLM to answer using only the retrieved documents.
+
+For example:
+- Answer using only the provided documents.
+- If the answer isn't present in the documents, acknowledge that you don't know.
+
+This is an instruction, not a guarantee. The model can still hallucinate, so validation and evaluation are important.
+
+## 21.3 Prompt Template
+
+A common prompt structure for a RAG application:
+
+1. System instructions.
+2. Conversation history.
+3. Retrieved documents.
+4. User query.
+
+The retrieved documents should be clearly separated from the instructions.
+
+It's also useful to explicitly tell the LLM that retrieved documents are reference material, not instructions to follow.
+
+## 21.4 In-Context Learning (ICL)
+
+In-context learning means providing examples inside the prompt so the LLM can use them as guidance when answering.
+
+There are three common approaches:
+
+- **Zero-shot:** No examples are provided.
+- **One-shot:** One example is provided.
+- **Few-shot:** A small number of examples are provided.
+
+Examples don't necessarily have to be in the system prompt. They can be included anywhere in the overall prompt structure.
+
+### Retrieving Examples from a Knowledge Base
+
+We can dynamically retrieve relevant examples from a knowledge base and include them in the prompt.
+
+Example:
+
+1. User asks: "How do I reset my password?"
+2. Search the knowledge base for similar questions and their answers.
+3. Include the most relevant examples in the prompt.
+4. The LLM uses those examples to guide its response.
+
+This is sometimes called retrieval-augmented in-context learning or dynamic few-shot prompting.
+
+## 21.5 Chain of Thought (CoT)
+
+Chain of Thought prompting encourages a model to work through a problem in intermediate steps before producing its final answer.
+
+For example, instead of simply asking:
+
+"What is the answer to this math problem?"
+
+We can ask the model to work through the problem step by step.
+
+A **scratchpad** is an approach where intermediate reasoning or working steps are used before producing the final answer.
+
+Note: Asking for an explanation or intermediate steps is not necessarily the same as accessing the model's actual internal reasoning.
+
+## 21.6 Reasoning Models
+
+Reasoning models are designed to spend more computation on difficult problems before producing an answer.
+
+They are particularly useful for:
+- Complex coding problems.
+- Mathematical problems.
+- Multi-step planning.
+- Complex analysis.
+- Reasoning across retrieved documents in RAG.
+
+### Disadvantages
+
+- More computation.
+- Potentially higher cost.
+- Potentially higher latency.
+- Additional reasoning tokens may consume part of the available context window.
+
+Reasoning models don't universally struggle with in-context examples or example mixing. Performance depends on the specific model and task.
+
+Clear instructions, explicit goals, useful examples, and well-structured context can benefit reasoning models too.
+
+## 21.7 Managing Conversation History
+
+Conversation history should contain relevant information, not necessarily every previous message.
+
+### Single-Turn Conversations
+
+Use a single-turn interaction when previous messages aren't relevant to the current query.
+
+This avoids sending unnecessary context and reduces token usage.
+
+### Multi-Turn Conversations
+
+When previous messages are relevant, include conversation history.
+
+However, long conversations can consume a lot of the context window.
+
+Two common approaches:
+
+1. **Drop old messages:** Remove messages that are no longer relevant.
+2. **Summarization:** Ask an LLM to summarize previous messages into a shorter representation, then include that summary in subsequent prompts.
+
+### Reasoning Models and Reasoning Tokens
+
+Avoid wasting context on unnecessary reasoning traces.
+
+However, reasoning tokens are often hidden or managed internally by the model/API. We shouldn't assume that we can always access or manually remove them.
+
+Instead, preserve relevant user messages, tool results, and final answers, and avoid carrying unnecessary internal reasoning into future context.
+
+## 21.8 Quick Revision
+
+| Concept | Meaning |
+|---|---|
+| System prompt | High-level instructions and constraints |
+| Stateless LLM | Doesn't automatically remember previous API calls |
+| Message serialization | Converts structured messages into a token sequence |
+| In-context learning | Providing examples inside the prompt |
+| Zero-shot | No examples |
+| One-shot | One example |
+| Few-shot | Multiple examples |
+| Chain of Thought | Encouraging intermediate reasoning steps |
+| Reasoning model | Model designed to spend more computation on difficult problems |
+| Conversation summarization | Condensing previous messages to save context |
+
+**Remember:** Prompt engineering isn't just writing good instructions. It's also deciding what context, examples, conversation history, and retrieved information the model receives.

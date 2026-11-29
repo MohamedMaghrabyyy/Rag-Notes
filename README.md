@@ -1167,3 +1167,80 @@ The hypothetical document may have a semantic structure and vocabulary closer to
 - These techniques are not mutually exclusive. A RAG pipeline can combine query rewriting, NER, and HyDE before retrieving documents.
 - Query parsing transforms the query into a representation that makes retrieval more effective.
 
+
+## 16. Cross-Encoders and ColBERT
+
+### 16.1 Cross-Encoders
+
+Unlike bi-encoders, which encode the query and documents separately, a cross-encoder takes the query and a document together as one input.
+
+For every candidate document:
+
+1. Append the query and document together.
+2. Pass both through the model.
+3. The model uses attention between the query and document tokens.
+4. Produce a relevance score indicating how well the document matches the query.
+5. Repeat for every candidate document.
+
+**Pros:**
+- High-quality relevance scoring because the model can capture interactions between query and document tokens.
+- Often more accurate than bi-encoder similarity scoring.
+
+**Cons:**
+- Computationally expensive because every query-document pair must be processed.
+- Cannot use precomputed document embeddings in the same way as bi-encoders.
+- Scales poorly when the number of documents is large.
+
+**Note:** Cross-encoders are commonly used to rerank a smaller set of candidate documents retrieved by a bi-encoder or ANN search.
+
+### 16.2 ColBERT (Contextualized Late Interaction over BERT)
+
+ColBERT combines some advantages of bi-encoders and cross-encoders.
+
+Instead of generating one vector for the entire query or document, ColBERT generates a contextualized vector for every token.
+
+The process:
+
+1. Encode the query and document separately.
+2. Generate a vector for every token in both.
+3. Compare every query-token vector with the document-token vectors.
+4. For each query token, find the document token with the highest similarity score.
+5. Sum these maximum similarity scores to obtain the document's MaxSim score.
+
+**Example:**
+
+Imagine a query containing 3 tokens and a document containing 4 tokens.
+
+| | D1 | D2 | D3 | D4 | Max |
+|---|---:|---:|---:|---:|---:|
+| Q1 | 0.8 | 0.3 | 0.2 | 0.1 | **0.8** |
+| Q2 | 0.2 | 0.9 | 0.4 | 0.3 | **0.9** |
+| Q3 | 0.1 | 0.4 | 0.7 | 0.6 | **0.7** |
+
+MaxSim score = 0.8 + 0.9 + 0.7 = 2.4
+
+This process is repeated for each candidate document.
+
+**Pros:**
+- More detailed token-level matching than comparing single document embeddings.
+- Supports efficient retrieval through precomputed document token embeddings and an index.
+- More scalable than performing full cross-encoding for every document.
+
+**Cons:**
+- Requires significantly more vector storage because each document contains multiple token vectors instead of one.
+- More complex indexing and retrieval.
+
+### 16.3 The Main Difference
+
+| Approach | Representation | Matching |
+|---|---|---|
+| Bi-Encoder | One vector per query/document | Compare two vectors |
+| Cross-Encoder | Query and document together | Joint relevance scoring |
+| ColBERT | One vector per token | Token-level MaxSim matching |
+
+**Key distinction:**
+- Bi-encoders prioritize retrieval efficiency.
+- Cross-encoders prioritize relevance accuracy.
+- ColBERT attempts to balance both using late interaction: documents and queries are encoded separately, but their token vectors interact during scoring.
+
+**Note:** ColBERT is called *late interaction* because query and document representations are generated independently first, and their interaction happens afterward during similarity scoring.

@@ -989,3 +989,81 @@ This helps identify where a retrieved chunk came from and provides useful contex
 - Chunking can be performed manually or using external libraries.
 - The appropriate chunk size and overlap depend on the documents and the retrieval task.
 
+
+## 14. Advanced Chunking Techniques
+
+### 14.1 Semantic Chunking
+
+Semantic chunking divides documents based on the meaning of their content rather than a fixed number of characters or tokens.
+
+The process generally works as follows:
+
+1. Split the document into individual sentences.
+2. Generate an embedding for each sentence.
+3. Compare the embeddings of consecutive sentences using a similarity measure, such as cosine similarity.
+4. If two consecutive sentences are sufficiently similar, they can belong to the same chunk.
+5. If their semantic difference exceeds a certain threshold, create a chunk boundary.
+6. Repeat throughout the document.
+
+**Pros:**
+- More meaningful chunk boundaries.
+- Can improve retrieval precision and recall.
+
+**Cons:**
+- Computationally expensive because we need to generate sentence embeddings and calculate similarities.
+- Requires additional preprocessing compared with simpler splitting methods.
+
+**Note:** We generate each sentence embedding once and reuse it when comparing neighboring sentences.
+
+### 14.2 LLM-Based Chunking
+
+We provide the document to an LLM and ask it to divide the content into meaningful chunks.
+
+Unlike fixed-length splitting, the LLM can use its understanding of the content to identify logical boundaries.
+
+**Pros:**
+- Can produce semantically meaningful chunks.
+- Can preserve logical structure and context.
+
+**Cons:**
+- More expensive preprocessing.
+- Adds latency during indexing.
+- Results can depend on the LLM and the instructions provided.
+
+It can be economically viable depending on document size, model prices, and the quality improvements it provides.
+
+### 14.3 Context-Aware Chunking
+
+Context-aware chunking enriches each chunk with additional context from its original document, usually using an LLM.
+
+For example, imagine retrieving this chunk:
+
+"It increased by 15% during the following year."
+
+On its own, we don't know what "it" refers to.
+
+Context-aware chunking could enrich it with:
+
+"This passage discusses the company's annual revenue. It increased by 15% during the following year."
+
+**Pros:**
+- Chunks become more understandable when retrieved independently.
+- Can improve retrieval quality by preserving document-level context.
+
+**Cons:**
+- Requires additional preprocessing and LLM calls.
+- Increases token usage and potentially storage requirements.
+
+**Note:** The extra work happens primarily during preprocessing, so it doesn't necessarily add LLM calls to every user query. However, the additional context may increase the number of tokens sent to the LLM during generation.
+
+### 14.4 Choosing a Chunking Strategy
+
+- Fixed-length chunking and recursive character splitting are common baseline approaches.
+- More advanced techniques can be experimented with when simpler approaches don't provide satisfactory retrieval quality.
+
+There is no universally best chunking strategy. The choice depends on document structure, retrieval requirements, computational budget, and evaluation results.
+
+**Important distinction:**
+- Semantic chunking decides where to split the document.
+- Context-aware chunking enriches what each resulting chunk contains.
+

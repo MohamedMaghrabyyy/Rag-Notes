@@ -2070,3 +2070,63 @@ Example:
 | Parallel | Execute independent tasks simultaneously |
 
 Agentic RAG makes the retrieval and generation process more flexible by allowing the system to make decisions, use tools, and adapt its workflow based on the task.
+
+
+# 24. RAG vs Fine-Tuning
+
+## 24.1 Fine-Tuning
+
+Fine-tuning is the process of continuing the training of an already-trained LLM using additional training data to adapt its behavior or capabilities to a specific task or domain.
+
+Examples:
+- Adapting a model to understand and respond using medical terminology.
+- Teaching a model a particular accounting workflow.
+- Adapting a model to follow a specific response format or writing style.
+- Training a model to perform a particular classification task.
+
+Important notes:
+- Fine-tuning updates the model's parameters (weights).
+- It can help a model specialize in a particular task or domain.
+- It doesn't automatically make a model an expert or guarantee factual accuracy.
+- It can also be used in a RAG pipeline. For example, we can fine-tune a model to evaluate the relevance of retrieved documents.
+
+## 24.2 RAG
+
+RAG (Retrieval-Augmented Generation) provides an LLM with additional, relevant information at inference time.
+
+Example:
+1. We have an LLM that doesn't know our company's internal policies.
+2. We store those policies in a knowledge base.
+3. When a user asks a question, we retrieve the most relevant documents.
+4. We provide those documents to the LLM as context.
+5. The LLM generates an answer using the provided information.
+
+Important notes:
+- RAG doesn't require changing the LLM's parameters.
+- We can update the knowledge base without retraining the LLM.
+- It is useful for providing additional, private, or frequently updated information to an LLM.
+
+## 24.3 RAG vs Fine-Tuning
+
+| | RAG | Fine-Tuning |
+|---|---|---|
+| What changes? | Information provided to the model | Model parameters |
+| Main purpose | Provide additional or updated knowledge | Adapt model behavior or capabilities |
+| New information | Update the knowledge base | Requires additional training to incorporate |
+| Training required? | Not for the LLM itself | Yes |
+| Example | Answer questions using company documentation | Adapt a model to classify medical reports |
+
+## 24.4 Combining RAG and Fine-Tuning
+
+We can use both techniques together.
+
+Example: A medical assistant.
+
+1. Fine-tune an LLM to understand medical terminology and follow a specific medical-report format.
+2. Use RAG to retrieve relevant medical guidelines and updated research.
+3. Provide the retrieved documents to the fine-tuned LLM.
+4. The LLM uses its adapted behavior and the retrieved information to generate an answer.
+
+**Remember:**
+- RAG = Give the model relevant information when it answers.
+- Fine-tuning = Train the model to behave or perform differently.

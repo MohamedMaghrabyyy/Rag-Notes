@@ -1825,3 +1825,140 @@ Instead, preserve relevant user messages, tool results, and final answers, and a
 | Conversation summarization | Condensing previous messages to save context |
 
 **Remember:** Prompt engineering isn't just writing good instructions. It's also deciding what context, examples, conversation history, and retrieved information the model receives.
+
+
+# 22. Hallucinations and Citation Verification
+
+## 22.1 Hallucinations
+
+Hallucinations occur when an LLM generates information that is incorrect or unsupported by the available context.
+
+Examples:
+- Factually incorrect information.
+- Claims unsupported by retrieved documents.
+- Information inconsistent with the knowledge base.
+- Completely fabricated information that sounds convincing.
+
+Hallucinations make responses inaccurate and difficult to verify.
+
+**Important:** A response can be factually correct but still unsupported by the retrieved documents. In RAG, we care about both factual correctness and whether the answer is grounded in its sources.
+
+There is no perfect solution to hallucinations, but several techniques can help reduce them.
+
+## 22.2 Self-Consistency Checking
+
+The idea is to:
+1. Generate multiple responses to the same prompt.
+2. Compare their answers.
+3. Look for agreement or contradictions.
+
+Example:
+
+If the model answers a question with A in 8 out of 10 attempts, that agreement gives us additional confidence.
+
+**Limitation:** Multiple generations can repeat the same mistake. Agreement does not prove correctness.
+
+## 22.3 Reducing Hallucinations with RAG
+
+We can instruct the LLM to base its claims only on the retrieved documents.
+
+Example system instructions:
+- Use only the provided context to answer.
+- Don't introduce information that isn't supported by the context.
+- If the answer isn't available, acknowledge that you don't know.
+
+This reduces unsupported claims but doesn't eliminate hallucinations. The model can still misinterpret or incorrectly combine information from the retrieved documents.
+
+## 22.4 Citation Generation
+
+We can ask the LLM to attach citations to its claims, identifying the documents used as sources.
+
+However, the LLM can hallucinate citations by:
+- Inventing a source.
+- Referencing a document that wasn't retrieved.
+- Citing a real document that doesn't actually support the claim.
+
+Therefore, generating citations isn't enough. We need to verify that each cited source actually supports its corresponding claim.
+
+## 22.5 ContextCite
+
+ContextCite is a method for identifying which parts of the provided context contributed to a generated statement.
+
+Example:
+
+A RAG system retrieves three documents:
+
+- Document A: Contains information about a company's revenue.
+- Document B: Contains information about its employees.
+- Document C: Contains information about its products.
+
+The LLM generates:
+
+"The company's revenue increased by 15%."
+
+ContextCite attempts to identify which parts of the retrieved context contributed to generating that statement.
+
+At a high level, it tests different versions of the context by removing or masking parts and observing how that affects the model's likelihood of generating the statement.
+
+Possible result:
+- Document A: Strong contribution.
+- Document B: Little contribution.
+- Document C: Little contribution.
+
+This helps identify which context supports a generated claim and which claims might be unsupported.
+
+**Important:** ContextCite is an attribution method, not simply a tool that asks an LLM to attach citations. Attribution also doesn't guarantee that the generated claim is factually correct.
+
+## 22.6 ALCE Benchmark
+
+ALCE stands for **Automatic LLMs' Citation Evaluation**.
+
+It is a benchmark introduced in the research paper *Enabling Large Language Models to Generate Text with Citations* (2023).
+
+Its purpose is to evaluate how well LLMs generate answers with citations that actually support their claims.
+
+ALCE evaluates three dimensions:
+
+| Dimension | What it evaluates |
+|---|---|
+| Fluency | Is the answer well-written and coherent? |
+| Correctness | Does the answer correctly answer the question? |
+| Citation quality | Do the cited documents actually support the claims? |
+
+Example:
+
+Question: What is the population of a particular city?
+
+LLM answers: "The population is 2 million [Document A]."
+
+ALCE evaluates:
+1. Is the answer correct?
+2. Is it written properly?
+3. Does Document A actually support the claim?
+
+An answer can be correct while its citation is irrelevant or unsupported.
+
+ALCE includes three datasets:
+- ASQA.
+- QAMPARI.
+- ELI5.
+
+**Important:** ALCE is a benchmark for evaluating answer quality and citation quality. It is not a hallucination-prevention technique.
+
+## 22.7 Quick Revision
+
+| Concept | Purpose |
+|---|---|
+| Self-consistency | Compare multiple generations to identify disagreements |
+| RAG grounding | Encourage answers to rely on retrieved documents |
+| Citation generation | Attach sources to generated claims |
+| ContextCite | Identify which context contributed to a generated statement |
+| ALCE | Benchmark answer quality and citation quality |
+
+**Remember:**
+- Agreement between multiple responses doesn't guarantee correctness.
+- RAG reduces hallucinations but doesn't eliminate them.
+- Citations must be verified, not merely generated.
+- ContextCite identifies context attribution.
+- ALCE evaluates how well LLMs answer questions and support their answers with citations.
+

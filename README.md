@@ -1292,3 +1292,121 @@ The LLM then returns the reordered documents.
 
 - Retrieval finds candidate documents.
 - Reranking improves their order before they are passed to the generation model.
+
+
+# 18. Transformer Architecture
+
+A Transformer is a neural network architecture used by modern embedding models and LLMs.
+
+There are three common architectures:
+- **Encoder-only:** Processes input text and produces contextual representations. Commonly used for embedding models.
+- **Decoder-only:** Processes input and generates text one token at a time. Commonly used for LLMs.
+- **Encoder-decoder:** Combines both architectures, commonly used for tasks like translation and summarization.
+
+## 18.1 Tokenization and Initial Embeddings
+
+When a prompt is entered:
+
+1. The text is split into tokens.
+2. Each token is converted into an initial embedding vector using a learned embedding table.
+3. Positional information is incorporated into the token representations so the model knows the position of each token in the sequence.
+
+For example, in:
+
+`The cat chased the mouse`
+
+Each token gets an embedding, while positional information helps the model distinguish between the two occurrences of "the".
+
+Note: Positional information is not necessarily a separate vector that gets added. Different Transformer architectures use different positional encoding methods.
+
+## 18.2 Self-Attention
+
+Self-attention allows each token to examine other tokens in the sequence and determine how much information to take from them.
+
+For example:
+
+`The animal didn't cross the street because it was tired.`
+
+When processing "it", attention can help the model associate it with "animal".
+
+Attention heads learn different patterns of relationships between tokens, such as grammatical and contextual relationships.
+
+The attention mechanism works by:
+1. Calculating attention scores between tokens.
+2. Converting these scores into attention weights using softmax.
+3. Using these weights to combine information from other tokens.
+
+The result is an attention output that contributes to updating each token's representation.
+
+## 18.3 Feed-Forward Network
+
+After self-attention, each token's representation passes through a feed-forward neural network.
+
+The feed-forward network further transforms the representations.
+
+A simplified Transformer layer consists of:
+- Self-attention.
+- Feed-forward network.
+- Supporting operations such as normalization and residual connections.
+
+The Transformer contains multiple layers stacked on top of each other.
+
+Each layer receives the representations produced by the previous layer and processes them further.
+
+**Important:**
+- Each layer has its own learned parameters.
+- Attention is recalculated in every layer using the representations it receives.
+- The feed-forward network does not recalculate attention.
+- Attention scores can therefore differ between layers.
+
+The process continues until the final layer produces contextualized token representations.
+
+## 18.4 Generating the Next Token
+
+In a decoder-only LLM, after processing the prompt through all Transformer layers:
+
+1. The model takes the final representation of the last token.
+2. A linear layer converts it into scores called **logits**, one for every token in the vocabulary.
+3. Softmax converts these logits into a probability distribution.
+4. A decoding strategy selects the next token.
+
+Some common decoding strategies:
+- Greedy decoding: Selects the token with the highest probability.
+- Sampling: Randomly selects a token according to the probability distribution.
+- Top-K and Top-P: Restrict the possible tokens before sampling.
+
+## 18.5 Autoregressive Generation
+
+After selecting a token, the model appends it to the original sequence and predicts the next token.
+
+For example:
+
+1. Input: `The cat`
+2. Predict: `is`
+3. New input: `The cat is`
+4. Predict: `sleeping`
+5. New input: `The cat is sleeping`
+
+This continues until the model generates an end-of-sequence token or reaches its generation limit.
+
+During each new generation step, the Transformer processes the expanded sequence and performs the necessary attention calculations again.
+
+**Note:** Implementations often use KV caching to reuse previously calculated keys and values instead of recomputing everything.
+
+## 18.6 Important Distinctions
+
+| Term | Meaning |
+|---|---|
+| Transformer layer | A component containing attention and feed-forward operations |
+| Attention score | Raw score representing the relationship between tokens |
+| Attention weight | Normalized attention score |
+| Attention output | Vector containing information aggregated from other tokens |
+| Feed-forward network | Further transforms token representations |
+| Generation step | One step in predicting the next token |
+| Training iteration | A training step involving a batch of examples and parameter updates |
+
+**Remember:**
+- Layers are stacked processing stages, not iterations.
+- Each layer performs its own attention calculations.
+- Each generation step predicts one new token.
+- The model repeats generation until it reaches the end of the response.

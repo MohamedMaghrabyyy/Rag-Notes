@@ -1244,3 +1244,51 @@ This process is repeated for each candidate document.
 - ColBERT attempts to balance both using late interaction: documents and queries are encoded separately, but their token vectors interact during scoring.
 
 **Note:** ColBERT is called *late interaction* because query and document representations are generated independently first, and their interaction happens afterward during similarity scoring.
+
+
+## 17. Reranking
+
+Reranking is an additional step performed after the initial retrieval to improve the ordering of retrieved documents based on their relevance to the query.
+
+### 17.1 Cross-Encoder Reranking
+
+The process:
+
+1. Use a fast retriever (bi-encoder / ANN) to retrieve the top K candidate documents.
+2. Pass each candidate document together with the original query to a cross-encoder.
+3. The cross-encoder calculates a relevance score for each document.
+4. Sort the documents according to their new scores.
+5. Send the highest-ranked documents to the LLM.
+
+**Why do we use it?**
+
+Cross-encoders are computationally expensive, so instead of evaluating the entire knowledge base, we only evaluate a small set of candidate documents.
+
+**Note:** Reranking improves the ordering of retrieved documents. It cannot recover relevant documents that the initial retrieval completely missed.
+
+### 17.2 LLM-Based Reranking
+
+We can also use an LLM to rerank documents.
+
+We provide:
+- The original user query.
+- The retrieved documents.
+- Instructions asking the LLM to evaluate their relevance and return them in descending order of relevance.
+
+The LLM then returns the reordered documents.
+
+**Pros:**
+- Flexible and can understand complex relationships between the query and documents.
+- Doesn't require a dedicated cross-encoder model.
+
+**Cons:**
+- Can be computationally expensive.
+- Adds latency and token usage.
+- Requires structured output or careful formatting to ensure reliable ranking.
+
+**Note:** We don't simply append an instruction to the user's query. We generally provide the query, candidate documents, and reranking instructions together in a separate LLM prompt.
+
+### 17.3 Main Takeaway
+
+- Retrieval finds candidate documents.
+- Reranking improves their order before they are passed to the generation model.

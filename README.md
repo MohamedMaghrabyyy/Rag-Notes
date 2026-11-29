@@ -902,3 +902,90 @@ This happens for every user query.
 ### 12.3 Optimized for ANN Search
 - Designed to build HNSW indexes and compute vector distances efficiently.
 - They scale well and perform searches quickly.
+
+
+## 13. Chunking
+
+### 13.1 Why Do We Use Chunking?
+
+Chunking is the process of splitting a document into smaller pieces before generating embeddings.
+
+It provides several benefits:
+
+- **Embedding model token limits:** Some embedding models have a maximum number of tokens they can process in a single input. Chunking ensures each piece fits within that limit.
+- **Better retrieval accuracy:** Smaller, focused chunks make it easier to retrieve information relevant to a specific query.
+- **Lower retrieval cost and latency:** Instead of retrieving an entire document, we can retrieve only the relevant chunks and send them to the LLM.
+
+For example, if we vectorize an entire book as one vector:
+- Different chapters and topics are mixed into one representation.
+- A query about a specific topic might retrieve the entire book instead of the relevant passage.
+- Sending the entire book to the LLM consumes unnecessary tokens.
+
+**Note:** Chunking does not necessarily reduce the total number of tokens processed during indexing. It divides the content into smaller pieces and may increase processing overhead because we generate more embeddings.
+
+### 13.2 Chunk Size
+
+Choosing the right chunk size is important.
+
+- **Chunks that are too large:** They may contain multiple unrelated topics, making retrieval less precise and potentially increasing the number of unnecessary tokens sent to the LLM.
+- **Chunks that are too small:** They might lose their surrounding context, making individual chunks difficult to understand and retrieve accurately.
+
+Therefore, we need to find a suitable chunk size that balances retrieval precision and contextual completeness.
+
+### 13.3 Chunk Overlap
+
+When splitting a document, a sentence or piece of information might be divided between two chunks, causing it to lose some of its context.
+
+We can solve this by making chunks overlap, meaning that the end of one chunk is repeated at the beginning of the next.
+
+For example, with 100-token chunks:
+
+**Without overlap:**
+- Chunk 1: Tokens 1–100
+- Chunk 2: Tokens 101–200
+
+**With 20-token overlap:**
+- Chunk 1: Tokens 1–100
+- Chunk 2: Tokens 81–180
+
+Overlap helps preserve context around chunk boundaries.
+
+However, larger overlap also introduces more redundancy:
+- More chunks and embeddings.
+- More storage and indexing overhead.
+- More redundant information in retrieval results.
+
+Therefore, more overlap is not automatically better.
+
+### 13.4 Recursive Character Splitting
+
+Recursive character splitting attempts to divide text using a hierarchy of separators.
+
+For example, it might try:
+
+1. Paragraph breaks (`\n\n`).
+2. New lines (`\n`).
+3. Sentence boundaries.
+4. Spaces.
+5. Individual characters, if necessary.
+
+The goal is to preserve meaningful text boundaries whenever possible while keeping chunks within the desired size.
+
+For code, separators can be adapted to the language and structure, such as function definitions or class boundaries.
+
+### 13.5 Metadata
+
+Chunks can retain metadata from their original documents, such as:
+
+- Document ID or filename.
+- Chapter or section.
+- Page number.
+- Chunk position or index.
+- Other document-specific metadata.
+
+This helps identify where a retrieved chunk came from and provides useful context for filtering and citations.
+
+### Notes
+- Chunking can be performed manually or using external libraries.
+- The appropriate chunk size and overlap depend on the documents and the retrieval task.
+

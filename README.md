@@ -1962,3 +1962,111 @@ ALCE includes three datasets:
 - ContextCite identifies context attribution.
 - ALCE evaluates how well LLMs answer questions and support their answers with citations.
 
+
+# 23. Agentic RAG and Workflows
+
+## 23.1 Agentic RAG
+
+Traditional RAG generally follows a predefined pipeline:
+
+`User Query → Retrieval → LLM → Response`
+
+**Agentic RAG** uses an LLM-driven workflow where models and external tools work together to complete more complex tasks.
+
+For example, an agent might:
+- Analyze the user's query.
+- Decide whether retrieval is necessary.
+- Choose which knowledge source to search.
+- Retrieve information.
+- Evaluate whether the retrieved information is sufficient.
+- Search again if necessary.
+- Generate the final answer.
+
+Important notes:
+- Each LLM doesn't necessarily have to perform only one task. We can assign specialized roles, but one LLM can perform multiple tasks.
+- We don't have to use the same LLM for every step. Different models can be selected based on cost, speed, and capability.
+- An agent can also use non-LLM components, such as retrievers, databases, APIs, and code.
+
+## 23.2 Types of Workflows
+
+### 1. Sequential Workflow
+
+Multiple components perform tasks one after another.
+
+Each component receives the output of the previous component and uses it as input.
+
+Example:
+
+`Parser → Query Rewriter → Retriever → Citation Generator → Answer Generator`
+
+Useful when tasks have a clear dependency on previous steps.
+
+### 2. Conditional Workflow
+
+The workflow changes depending on a condition or decision.
+
+A router determines which path should be followed.
+
+Example:
+
+`User Query → Router LLM → RAG Path OR Direct Answer Path`
+
+- If the question requires company-specific information, perform retrieval.
+- If the question is a simple greeting, skip retrieval and respond directly.
+
+The routing decision can be made by an LLM or by ordinary programmatic rules.
+
+### 3. Iterative Workflow
+
+The system repeatedly performs a task, evaluates its output, and makes improvements until a condition is satisfied.
+
+Example:
+
+1. Retrieve documents.
+2. Generate an answer.
+3. Evaluate the answer for accuracy and relevance.
+4. If the answer is insufficient, retrieve more documents or revise the answer.
+5. Repeat until the answer meets the required criteria or a maximum number of iterations is reached.
+
+Useful when accuracy and completeness are important.
+
+### 4. Parallel Workflow
+
+An orchestrator assigns multiple tasks to different components simultaneously.
+
+Each component performs its task independently, and the orchestrator combines their results.
+
+Example:
+
+A user asks for a report about a company.
+
+The orchestrator simultaneously:
+- Retrieves financial information.
+- Retrieves company history.
+- Retrieves product information.
+
+The orchestrator then combines the results to generate the final report.
+
+Parallel execution can reduce latency when tasks don't depend on one another.
+
+## 23.3 Combining Workflows
+
+These workflows aren't mutually exclusive. An Agentic RAG system can combine all four.
+
+Example:
+
+1. Use a conditional workflow to decide whether retrieval is needed.
+2. Use a parallel workflow to search multiple sources.
+3. Use a sequential workflow to process and summarize the results.
+4. Use an iterative workflow to evaluate and improve the answer.
+
+**Remember:**
+
+| Workflow | Main idea |
+|---|---|
+| Sequential | Execute tasks one after another |
+| Conditional | Choose a path based on a condition |
+| Iterative | Repeat tasks until a condition is satisfied |
+| Parallel | Execute independent tasks simultaneously |
+
+Agentic RAG makes the retrieval and generation process more flexible by allowing the system to make decisions, use tools, and adapt its workflow based on the task.

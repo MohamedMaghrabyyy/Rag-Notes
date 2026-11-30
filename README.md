@@ -2956,3 +2956,83 @@ However:
 
 **Main takeaway:** Never rely on the LLM itself to protect the knowledge base. Enforce authentication and authorization before returning documents, encrypt sensitive stored data, and carefully control what information is sent to external LLM providers.
 
+
+# 30. Multimodal RAG
+
+## 30.1 What is Multimodal?
+
+Multimodal systems can process different types of media and data, such as:
+
+- Text
+- Images
+- Audio files
+- Videos
+
+A multimodal RAG system can retrieve information from different modalities, rather than being limited to text documents.
+
+## 30.2 Components of a Multimodal RAG System
+
+Two important components are:
+
+- **Vision-Language Model (VLM):** Understands and reasons about visual content, often combining image and text understanding.
+- **Multimodal Embedding Model:** Converts different modalities into embeddings that can be compared in a shared vector space.
+
+These can be separate models or capabilities combined into one model.
+
+## 30.3 Multimodal Embeddings
+
+A multimodal embedding model works similarly to a text-only embedding model, but it can process different modalities.
+
+It converts images and text into numerical representations (embeddings) and aligns semantically similar content in a shared vector space.
+
+For example:
+- Text: "Dog"
+- Text: "Puppy"
+- Image: A picture of a dog.
+
+Their embeddings can be placed close to each other in the vector space.
+
+This allows us to:
+- Search for images using text queries.
+- Search for text using images.
+- Retrieve both images and text for the same query.
+
+This alignment is possible because the model is trained to associate representations from different modalities.
+
+## 30.4 PDF and Slide Processing
+
+PDFs and slides can be processed as images using multimodal models.
+
+There are two possible approaches:
+
+### Approach 1: Page-Level Processing
+
+1. Convert each PDF page into an image.
+2. Pass the image to a Vision-Language Model to understand its contents.
+3. Generate an embedding representing the entire page.
+4. Retrieve relevant pages based on similarity to the user's query.
+
+**Disadvantage:** Each page is represented as a whole. A small relevant diagram or paragraph might get lost in the overall representation.
+
+### Approach 2: Patch-Level Processing
+
+1. Convert each PDF page into an image.
+2. Divide each page into smaller patches (regions).
+3. Generate embeddings for the patches.
+4. Match the user's query against individual patches to find the most relevant regions.
+
+This is conceptually similar to ColBERT:
+
+- ColBERT compares query-token representations against document-token representations.
+- Patch-level retrieval compares query representations against image-patch representations.
+
+Instead of retrieving an entire page because its overall embedding is relevant, we can identify the specific regions that match the query.
+
+**Advantages:**
+- More precise retrieval of relevant visual information.
+- Can identify specific diagrams, tables, or regions instead of retrieving an entire page.
+- Preserves finer-grained visual information.
+
+**Disadvantage:** Processing many patches can increase computational cost and storage requirements. It is not automatically faster than page-level processing.
+
+**Important:** Patch-level retrieval is a general approach, and its exact implementation depends on the multimodal embedding model and retrieval architecture.

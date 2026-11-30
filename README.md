@@ -2130,3 +2130,215 @@ Example: A medical assistant.
 **Remember:**
 - RAG = Give the model relevant information when it answers.
 - Fine-tuning = Train the model to behave or perform differently.
+
+
+# 25. Performance Evaluation and Observability
+
+## 25.1 System-Level vs Component-Level Evaluation
+
+- **System-level evaluation:** Measures the overall end-to-end performance of the system. For example, does the RAG system retrieve useful documents and generate a correct, relevant answer?
+- **Component-level evaluation:** Measures the performance of a specific component, such as the retriever, reranker, embedding model, or answer generator.
+
+A system can perform well overall while one component is inefficient. Similarly, a component can perform well in isolation but fail when integrated with the rest of the system.
+
+## 25.2 Performance Metrics
+
+There are two main categories of metrics:
+
+### 1. Software Metrics
+
+Measure the technical performance and resource consumption of the system.
+
+- **Memory usage:** How much memory the system consumes.
+- **Latency:** How long an operation takes. We can measure individual steps or total end-to-end response time.
+- **Tokens per second:** How quickly the LLM generates tokens.
+
+### 2. Quality Metrics
+
+Measure the quality of the retrieved information and generated responses.
+
+Examples:
+
+- **Precision:** How many of the retrieved documents are relevant.
+- **Recall:** How many of the relevant documents were successfully retrieved.
+- **Citation quality:** Whether citations actually support the claims they accompany.
+- **Noise filtering:** Whether irrelevant documents or information are successfully excluded.
+- **Response relevancy:** Whether the generated answer actually addresses the user's question.
+- **User satisfaction:** Whether users find the answer useful.
+
+### Human-Annotated Dataset
+
+A human-annotated dataset is a collection of examples that people have manually reviewed and labeled to establish what a good result should look like.
+
+For a RAG system, an example might contain:
+
+| Field | Example |
+|---|---|
+| User query | What is the company's annual leave policy? |
+| Retrieved documents | Documents retrieved by the system |
+| Ground-truth relevant documents | Documents that actually contain the answer |
+| Expected answer | A verified answer written or approved by a human |
+| Quality labels | Human ratings for relevance, correctness, or citation quality |
+
+We use this dataset as a reference when evaluating the system.
+
+For example, if the retriever returns five documents but only three are relevant according to the human annotations:
+
+`Precision = 3 / 5`
+
+**Important:** Human annotations don't mean someone must manually evaluate every response. We can create the dataset once and repeatedly use it to run automated evaluations after changing the system.
+
+## 25.3 How to Track Performance
+
+There are three useful approaches:
+
+### 1. Aggregate Statistics
+
+Collect metrics across many requests to understand overall system behavior.
+
+Examples:
+- Average latency.
+- Error rate.
+- Average retrieval precision.
+- Percentage of failed requests.
+- Average token usage.
+
+### 2. Logging Each Step
+
+Record what happens at every stage of the pipeline.
+
+For example:
+- Query rewriting.
+- Retrieved documents.
+- Reranking scores.
+- LLM input and output.
+- Token usage.
+- Execution time.
+- Errors.
+
+Logs provide information about individual executions, while aggregate statistics help us identify trends across many executions.
+
+### 3. Experimentation
+
+Change components or configurations and compare the results.
+
+Examples:
+- Compare two embedding models.
+- Try different chunk sizes.
+- Compare different prompts.
+- Experiment with different retrieval strategies.
+
+We can use the same evaluation dataset to compare different versions of the system fairly.
+
+## 25.4 Evaluation Methods
+
+### 1. Code-Based Evaluation
+
+Use traditional code and predefined rules to evaluate system behavior.
+
+Examples:
+- Unit tests for individual components.
+- Checking whether the output follows a required JSON schema.
+- Checking whether retrieved documents match expected document IDs.
+- Measuring precision and recall against a labeled dataset.
+
+Advantages:
+- Consistent and reproducible.
+- Usually inexpensive to run.
+- Fast and suitable for automated testing.
+
+Limitations:
+- Only evaluates criteria that we explicitly define.
+- Difficult to use for subjective qualities, such as whether an answer is well-written or sufficiently helpful.
+
+### 2. LLM-as-a-Judge
+
+Use another LLM to evaluate the output of our system according to predefined criteria.
+
+For example, give the evaluator:
+- The original user query.
+- The retrieved documents.
+- The generated answer.
+- Evaluation instructions.
+
+The evaluator can assess:
+- Is the answer relevant to the question?
+- Is it supported by the retrieved documents?
+- Does it contain unsupported claims?
+- Are the citations appropriate?
+
+Advantages:
+- More flexible than traditional code-based evaluation.
+- Can evaluate qualitative aspects of responses.
+- Can automate evaluations at scale.
+
+Limitations:
+- The evaluator can make mistakes or have biases.
+- Requires additional LLM calls, introducing cost and latency.
+- Its judgments should be validated against human evaluations.
+
+### 3. Human Feedback
+
+Humans directly evaluate the system's responses.
+
+Examples:
+- Thumbs up/down.
+- Written feedback explaining what was wrong.
+- Manual assessment of correctness, relevance, and usefulness.
+
+Advantages:
+- Can capture nuanced judgments that automated metrics might miss.
+- Useful for creating reliable evaluation datasets.
+
+Limitations:
+- Expensive and time-consuming.
+- Can be subjective and inconsistent between evaluators.
+
+## 25.5 Observability Systems
+
+An observability system helps us understand what's happening inside our application and identify performance or quality problems.
+
+For AI/RAG systems, it can help us:
+- Capture system-wide and component-level metrics.
+- Trace individual requests through every step of the pipeline.
+- Log inputs, outputs, errors, and execution times.
+- Monitor token usage and costs.
+- Evaluate responses using different evaluation metrics.
+- Experiment with different prompts and configurations.
+- Compare different versions of the system.
+
+### Arize Phoenix
+
+Arize Phoenix is an AI/LLM observability and evaluation platform.
+
+It can help with:
+
+- **Tracing:** Follow a request through the entire pipeline, including retrieval, reranking, and generation.
+- **Evaluation:** Evaluate outputs using metrics such as relevance and correctness.
+- **Experiments:** Compare different prompts, models, and configurations.
+- **Analysis:** Inspect traces and evaluation results to identify problems.
+
+For example, if a RAG system produces an incorrect answer, tracing can help us determine whether the problem came from retrieval, reranking, or answer generation.
+
+### Traditional Observability Tools
+
+AI-specific observability platforms don't necessarily cover every infrastructure or application-monitoring requirement.
+
+We can complement them with traditional platforms such as:
+
+- **Datadog:** Infrastructure monitoring, application performance monitoring, logs, and tracing.
+- **Grafana:** Dashboards, metrics visualization, and monitoring.
+
+The distinction is that AI-specific tools focus more on LLM traces, prompts, evaluations, and model behavior, while traditional tools are especially useful for infrastructure and application observability. Their capabilities can overlap.
+
+## 25.6 Evaluation vs Observability
+
+- **Evaluation:** Tells us how well the system performs.
+- **Observability:** Helps us understand what happened and why the system performed that way.
+
+We can use both together:
+
+1. Evaluation identifies a quality or performance problem.
+2. Observability helps us investigate the source of the problem.
+3. We modify the relevant component.
+4. We run evaluations again to measure the improvement.

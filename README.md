@@ -2792,3 +2792,167 @@ Trade-offs:
 
 **Main idea:** Optimize the cost and latency of each component without unnecessarily sacrificing the quality of the final answer.
 
+
+# 29. Security
+
+## 29.1 Knowledge Base Leakage
+
+The knowledge base needs to be protected from unauthorized access.
+
+Knowledge base leakage occurs when someone retrieves information from the knowledge base that they are not authorized to access.
+
+For example, an employee might ask the LLM to retrieve another employee's salary information.
+
+**Important:** We should not rely on the LLM to decide whether a user is authorized to access information. Authorization must be enforced by the application and retrieval layer.
+
+## 29.2 Tenant Isolation
+
+In multi-tenant applications, different tenants must not be able to access each other's data.
+
+Possible approaches:
+
+- **Separate databases/indexes:** Each tenant has its own database or vector index. This provides stronger isolation but increases infrastructure costs and maintenance.
+- **Metadata filtering:** Store all tenants' data in one database and associate each document with a tenant ID. Every search must enforce a filter based on the authenticated user's tenant.
+
+Metadata filtering is NOT inherently insecure. It can be a valid security mechanism if:
+- The tenant ID is obtained from the authenticated user's identity, not from an untrusted request parameter.
+- The filter is mandatory and cannot be bypassed or modified by the user.
+- Authorization is enforced before returning documents.
+
+Separate databases provide stronger isolation, while metadata filtering is often more economical.
+
+## 29.3 LLM Data Leakage
+
+In RAG, retrieved document chunks are usually included in the prompt sent to the LLM.
+
+If we use an external LLM provider, sensitive information from our knowledge base leaves our infrastructure.
+
+Possible approaches:
+- Host the LLM locally so sensitive information stays within our infrastructure.
+- Use private/managed LLM deployments with appropriate data-protection guarantees.
+- Minimize the sensitive information included in prompts.
+- Review the provider's data retention, logging, and training policies.
+
+Self-hosting can be expensive and does not automatically guarantee security. We still need to secure our own infrastructure.
+
+## 29.4 Encryption and Vector Databases
+
+Traditional databases can store encrypted data so that even if someone steals the database files, they cannot directly read the information without the encryption keys.
+
+Vector databases introduce an additional challenge:
+
+Normal ANN algorithms need access to the numerical values of vectors to calculate similarities and distances.
+
+If we apply ordinary encryption to a vector, its numerical representation changes into ciphertext. We can no longer calculate cosine similarity or Euclidean distance using normal ANN algorithms.
+
+### Encrypting Text Chunks Instead of Embeddings
+
+A practical approach is to encrypt the original text chunks while keeping their embeddings searchable.
+
+**During indexing:**
+
+1. Split documents into chunks.
+2. Generate an embedding for each chunk.
+3. Store the embeddings in the vector database without encryption.
+4. Encrypt the original text chunks and store them securely.
+5. Associate each embedding with the ID of its corresponding encrypted chunk.
+
+**During retrieval:**
+
+1. Convert the user's query into an embedding.
+2. Search the vector database using ANN normally.
+3. Retrieve the IDs of the most relevant vectors.
+4. Check whether the user is authorized to access the corresponding chunks.
+5. Retrieve and decrypt the authorized text chunks.
+6. Send the decrypted chunks to the LLM.
+
+**Why do we need both embeddings and original chunks?**
+
+- Embeddings allow us to find relevant information through similarity search.
+- Original text chunks contain the actual information that the LLM needs to answer the question.
+
+The embedding is a numerical representation of the text, not a replacement for the original text.
+
+**Limitation:** The embeddings are still exposed. Although they are not the original text, embeddings can reveal information about their underlying documents. Therefore, encrypting chunks protects the stored text but does not completely protect the knowledge base.
+
+### Encrypting the Vectors Themselves
+
+Advanced techniques exist to perform searches while protecting vector data:
+
+- **Homomorphic Encryption:** Allows certain calculations to be performed directly on encrypted data without decrypting it. However, encrypted similarity search can be computationally expensive.
+- **Secure Enclaves:** Perform vector calculations inside a protected hardware environment, keeping data hidden from the surrounding system.
+- **Searchable Encryption:** Specialized cryptographic techniques that allow searching encrypted data while limiting what the search system can learn.
+
+These techniques have trade-offs in performance, complexity, and security.
+
+## 29.5 Vector Privacy Techniques
+
+Other techniques can make it harder to infer sensitive information from embeddings. However, they do not necessarily provide strong security guarantees.
+
+### Adding Noise
+
+Add small random values to the embedding dimensions.
+
+For example:
+
+Original:
+`[0.2, 0.7, 0.4]`
+
+After adding noise:
+`[0.22, 0.68, 0.43]`
+
+This changes the vector's position and can make it harder to infer information from the original representation.
+
+However:
+- Adding too much noise damages similarity search.
+- Adding too little noise might provide very little protection.
+- Noise alone does not guarantee privacy.
+
+Differential Privacy provides a more formal privacy guarantee when noise is carefully calibrated.
+
+### Applying Transformations
+
+We can apply a mathematical transformation to vectors to obscure their original coordinates.
+
+For example, an orthogonal rotation transforms all vectors using the same rotation matrix.
+
+An important property of orthogonal transformations is that they preserve distances:
+
+`distance(A, B) = distance(RA, RB)`
+
+This means similarity search can still work because the relative distances between vectors remain unchanged.
+
+However, this is not equivalent to encryption. It may obscure the original coordinates, but it does not guarantee that sensitive information cannot be recovered.
+
+### Dimensionality Reduction
+
+Reduce the number of dimensions in an embedding while attempting to preserve the distances between vectors.
+
+For example:
+
+`768 dimensions -> 128 dimensions`
+
+Random projection is one technique that can approximately preserve pairwise distances while reducing dimensionality.
+
+This can reduce the amount of numerical information stored and make some forms of inference harder.
+
+However:
+- Some information is lost during dimensionality reduction.
+- Retrieval accuracy might decrease.
+- It does not provide a security or privacy guarantee by itself.
+
+## 29.6 Quick Revision
+
+| Technique | Purpose | Limitation |
+|---|---|---|
+| Separate tenant databases | Isolate tenant data | More infrastructure and maintenance |
+| Metadata filtering | Restrict retrieval by tenant | Must be securely enforced |
+| Self-hosted LLM | Keep prompts within our infrastructure | Expensive; infrastructure still needs protection |
+| Encryption at rest | Protect stored data if database files are stolen | Requires secure key management |
+| Encrypting chunks | Protect original text stored in the database | Embeddings remain exposed |
+| Adding noise | Make inference from embeddings harder | Can damage retrieval accuracy |
+| Vector transformations | Obscure original vector coordinates | Not equivalent to encryption |
+| Dimensionality reduction | Reduce stored numerical information | No guaranteed privacy protection |
+
+**Main takeaway:** Never rely on the LLM itself to protect the knowledge base. Enforce authentication and authorization before returning documents, encrypt sensitive stored data, and carefully control what information is sent to external LLM providers.
+

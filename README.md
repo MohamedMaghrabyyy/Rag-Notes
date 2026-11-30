@@ -2342,3 +2342,156 @@ We can use both together:
 2. Observability helps us investigate the source of the problem.
 3. We modify the relevant component.
 4. We run evaluations again to measure the improvement.
+
+
+# 26. Custom Evaluation Datasets and Quantization
+
+## 26.1 Custom Evaluation Datasets
+
+We can create a custom evaluation dataset from previous executions of our system, storing whatever information is useful for evaluating the pipeline.
+
+For a RAG system, one example could contain:
+
+| Field | What it contains |
+|---|---|
+| Prompt | Original user query |
+| Rewritten query | Query after rewriting |
+| Retrieved documents | Documents returned by the retriever |
+| Retrieval scores | Scores assigned to retrieved documents |
+| Reranked documents | Documents after reranking |
+| Reranker scores | Scores assigned by the reranker |
+| Response | Final LLM-generated answer |
+| Expected response | Human-verified reference answer |
+| Ground truth | Relevant document IDs and evaluation labels |
+
+We can also store intermediate inputs and outputs from individual components.
+
+**Important:** Previous prompts and responses alone aren't necessarily a reliable evaluation dataset. We need some form of ground truth or human judgment to know whether the responses and retrieved documents were actually good.
+
+We can reuse this dataset to compare different versions of our system and measure improvements or regressions.
+
+# 27. Quantization
+
+## 27.1 What Is Quantization?
+
+Quantization reduces the numerical precision used to represent model parameters or vectors.
+
+For example:
+- 32-bit floating-point values → 8-bit integers.
+- 16-bit floating-point model weights → 8-bit or 4-bit representations.
+
+Benefits:
+- Reduces memory requirements.
+- Reduces storage requirements.
+- Can improve inference and retrieval speed.
+- Allows larger models to run on more limited hardware.
+
+The trade-off is a potential reduction in model or retrieval quality.
+
+Actual performance improvements depend on the hardware, implementation, and quantization technique.
+
+## 27.2 LLM Quantization
+
+LLMs commonly use 16-bit floating-point formats, such as FP16 or BF16, to represent their weights.
+
+We can quantize them to lower precision:
+
+- 16-bit → 8-bit.
+- 16-bit → 4-bit.
+
+Benefits:
+- Reduces memory required to store model weights.
+- Reduces GPU memory requirements.
+- Can improve inference speed.
+- Allows larger models to run on more limited hardware.
+
+The trade-off is a potential reduction in model quality.
+
+The quality loss can be small with good quantization methods, but it depends on the model, quantization technique, and task.
+
+## 27.3 Embedding Vector Quantization
+
+Embedding vectors are commonly represented using 32-bit floating-point numbers (FP32).
+
+We can quantize them to 8-bit integers (INT8).
+
+Example:
+
+`FP32 → INT8`
+
+Benefits:
+- Reduces vector storage requirements.
+- Reduces memory bandwidth requirements.
+- Can make vector retrieval faster.
+
+This can cause a small drop in retrieval quality, which can be measured using metrics such as Recall@K.
+
+The actual drop depends on the embedding model, quantization method, and dataset.
+
+## 27.4 1-Bit Quantized Embeddings
+
+We can take quantization even further by representing each vector dimension using only one bit.
+
+Each dimension can be represented as either:
+
+`0 or 1`
+
+This is called **binary quantization**.
+
+Compared to FP32, it can reduce the raw vector storage size by **32 times**, because each dimension uses one bit instead of 32 bits.
+
+Benefits:
+- Very compact vector storage.
+- Fast similarity search using efficient binary operations.
+- Reduced memory bandwidth requirements.
+
+Trade-offs:
+- Can noticeably reduce retrieval accuracy.
+- May retrieve less relevant documents compared to full-precision vectors.
+
+### Binary Retrieval + Full-Precision Reranking
+
+We can combine binary quantization with full-precision vectors:
+
+1. Use binary vectors to quickly retrieve candidate documents.
+2. Retrieve the original full-precision vectors for those candidates.
+3. Rerank the candidates using full-precision similarity calculations.
+
+This gives us a trade-off between storage, retrieval speed, and accuracy.
+
+## 27.5 Matryoshka Representation Learning (MRL)
+
+Matryoshka refers to Russian nesting dolls, where smaller dolls fit inside larger ones.
+
+The idea is to train an embedding model so that the first dimensions of its embedding vectors are useful representations on their own.
+
+For example, suppose the model produces a vector with 768 dimensions.
+
+We could use:
+- First 64 dimensions.
+- First 128 dimensions.
+- First 256 dimensions.
+- All 768 dimensions.
+
+The shorter vectors can be used for cheaper and faster retrieval, while longer vectors preserve more information.
+
+**Important:** The dimensions aren't simply sorted by importance after training. The model is specifically trained using Matryoshka Representation Learning so that prefixes of different lengths retain useful semantic information.
+
+We can also use shorter vectors for initial retrieval and full-length vectors for reranking.
+
+MRL is a representation-learning technique, not quantization itself, although it can be combined with quantization.
+
+## 27.6 Quick Comparison
+
+| Technique | What changes? | Main benefit |
+|---|---|---|
+| LLM quantization | Precision of model weights | Lower model memory usage |
+| Embedding quantization | Precision of vector values | Lower vector storage and faster retrieval |
+| Binary quantization | Each dimension represented by one bit | Very compact vectors and fast binary search |
+| Matryoshka Representation Learning | Useful vector dimensionality | Flexible vector sizes and cheaper retrieval |
+
+**Remember:**
+- Quantization reduces the precision of numerical values.
+- Binary quantization represents each dimension using one bit.
+- Matryoshka Representation Learning allows us to use shorter portions of an embedding vector effectively.
+- These techniques can be combined to make RAG systems more efficient.

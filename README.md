@@ -2495,3 +2495,300 @@ MRL is a representation-learning technique, not quantization itself, although it
 - Binary quantization represents each dimension using one bit.
 - Matryoshka Representation Learning allows us to use shorter portions of an embedding vector effectively.
 - These techniques can be combined to make RAG systems more efficient.
+
+
+# 28. Cost and Latency Optimization
+
+## 28.1 Main Cost Drivers
+
+There are two main cost categories in a RAG system:
+
+### 1. LLM Costs
+- **Inference and generation:** Processing input tokens and generating output tokens.
+- **Model hosting:** If self-hosting, GPU rental and infrastructure costs.
+
+### 2. Vector Database Costs
+- **Storage:** Storing document embeddings, metadata, and indexes.
+- **Queries:** Computing similarity searches and retrieving documents.
+- **Infrastructure:** RAM, disk, CPU, replication, backups, and network traffic.
+
+Other costs can include embedding generation, reranking models, and other services in the RAG pipeline.
+
+## 28.2 Reducing LLM Costs
+
+- **Use smaller models:** Smaller models generally require fewer resources and are cheaper to run.
+- **Use quantized models:** Reduce the precision of model weights to reduce memory requirements and potentially inference costs.
+- **Fine-tune smaller models:** Fine-tuning a smaller model for a specific task can sometimes allow it to perform well enough without needing a larger model. Fine-tuning itself doesn't automatically make inference cheaper.
+- **Reduce prompt size:** Send only relevant context and avoid unnecessary instructions or conversation history.
+- **Limit output tokens:** Use a maximum output token limit and instruct the model to be concise.
+- **Reduce Top-K:** Retrieve fewer documents to reduce the amount of context sent to the LLM.
+
+**Important:** Reducing Top-K too much can hurt answer quality because the LLM might not receive enough relevant information.
+
+## 28.3 Choosing an LLM Provider vs Renting GPUs
+
+There are two common approaches to running LLMs:
+
+### Managed Model APIs
+
+For example, using an API from OpenAI, Google, or Together AI.
+
+- Pay per input and output token.
+- No need to manage GPUs or model infrastructure.
+- Convenient for prototyping and applications with variable traffic.
+
+### Self-Hosting on Rented GPUs
+
+Rent GPUs from cloud providers such as AWS, Google Cloud, or Together AI.
+
+- Deploy an open-weight model on the rented hardware.
+- Pay for GPU usage, usually per second or hour.
+- Manage model deployment, inference software, scaling, and infrastructure.
+
+Self-hosting might become cheaper when traffic is high and predictable enough to justify the infrastructure cost.
+
+However, there is no universal threshold based on the number of users. It depends on token volume, GPU utilization, model size, and infrastructure costs.
+
+## 28.4 Vector Database Cost Reduction
+
+### Storage Tiers
+
+We can use different storage tiers depending on access frequency and performance requirements.
+
+| Storage | Speed | Cost per GB | Typical use |
+|---|---|---|---|
+| RAM | Fastest | Most expensive | Frequently accessed indexes/data |
+| Local SSD / Disk | Slower than RAM | Cheaper | Larger indexes and less frequently accessed data |
+| Remote cloud/object storage | Usually slowest | Often cheapest | Backups and archival data |
+
+These are different storage tiers, not three types of memory.
+
+### Where Does HNSW Fit?
+
+HNSW is an ANN index used to accelerate vector similarity search.
+
+It can be memory-intensive, so keeping the index in RAM can make retrieval faster.
+
+Example:
+- Frequently queried HNSW indexes: keep in RAM.
+- Less frequently accessed data or indexes: use SSD storage where supported.
+- Backups and archival data: store in cloud object storage.
+
+**Important:** We can't always simply move an HNSW index to slower storage and expect the vector database to continue searching it efficiently. The database implementation determines which parts of the index can be cached, loaded, or searched from disk.
+
+Storage tiering is often handled automatically by the vector database.
+
+## 28.5 Multi-Tenancy
+
+Multi-tenancy means allowing multiple users or organizations (tenants) to use the same application and infrastructure while keeping their data logically isolated.
+
+Example: A SaaS application with three companies:
+
+- Company A
+- Company B
+- Company C
+
+Each company uploads its own documents. We must ensure that Company A cannot retrieve Company B's documents.
+
+There are two common approaches:
+
+### Approach 1: Shared Index with Metadata Filtering
+
+All documents are stored in the same vector index, but each document has a tenant ID.
+
+```text
+Document 1 → tenant_id = A
+Document 2 → tenant_id = B
+Document 3 → tenant_id = A
+Document 4 → tenant_id = C
+```
+
+When Company A searches, we apply a metadata filter:
+
+```python
+filter = {"tenant_id": "A"}
+```
+
+This retrieves only documents belonging to Company A.
+
+### Approach 2: Separate Indexes per Tenant
+
+Each tenant has its own vector index.
+
+```text
+Company A → HNSW Index A
+Company B → HNSW Index B
+Company C → HNSW Index C
+```
+
+Benefits:
+- Stronger separation.
+- Independent index management.
+- Independent configuration and scaling.
+
+Trade-off:
+- More infrastructure overhead.
+- Potentially more storage and memory consumption.
+
+We can also use different storage tiers depending on access patterns.
+
+For example, frequently accessed tenant indexes can remain in RAM, while less frequently accessed ones can be loaded from SSD when needed.
+
+This is called **tiered storage** or **data tiering**.
+
+## 28.6 LLM Latency Optimization
+
+Latency is the time it takes for the system to respond.
+
+### 1. Smaller or Quantized LLMs
+
+- Smaller models generally generate tokens faster.
+- Quantized models can reduce memory requirements and potentially improve inference speed.
+
+### 2. Model Routing
+
+Use a small, fast LLM to decide which model should handle a request.
+
+Example:
+
+```text
+User Query
+    |
+    v
+Small Router LLM
+    |
+    |---- Simple task ----> Small LLM
+    |
+    |---- Complex task ---> Large LLM
+```
+
+This avoids using an expensive, slower model for every request.
+
+### 3. Caching
+
+Caching means storing the results of previous requests so that we can reuse them instead of performing the same expensive operations again.
+
+#### Exact-Match Caching
+
+If the current prompt is identical to a previously processed prompt, return the cached response directly.
+
+```text
+Current Prompt
+      |
+      v
+Check Cache
+      |
+      |---- Found ----> Return Cached Response
+      |
+      |---- Not Found -> Call LLM
+```
+
+#### Semantic Caching
+
+Sometimes two prompts have different wording but essentially the same meaning.
+
+Example:
+- "What is the company's vacation policy?"
+- "How many vacation days do employees get?"
+
+We can embed the current prompt and compare it with cached prompt embeddings.
+
+If a sufficiently similar prompt exists, we can reuse its cached response.
+
+An additional step is to send the current prompt and cached response to a small LLM to adapt the response to the exact wording of the new question.
+
+This step is optional.
+
+**Important:** Semantic caching needs a carefully chosen similarity threshold. Two similar questions might have different answers because of dates, users, permissions, or other details. Cached responses must also respect tenant isolation and access permissions.
+
+## 28.7 Other Optimization Techniques
+
+### Skip Unnecessary Components
+
+We don't have to execute every component in our RAG pipeline for every request.
+
+For example:
+- If query rewriting introduces unnecessary latency and the query is already clear, skip the rewriter.
+- Skip retrieval for simple greetings.
+- Avoid reranking if the initial retrieval results are already sufficiently relevant.
+
+### Quantized Vectors
+
+Use quantized embeddings instead of full-precision vectors to reduce storage requirements and potentially improve retrieval speed.
+
+The trade-off is a possible reduction in retrieval accuracy.
+
+### Use Provider Resources
+
+Use managed services and provider infrastructure when they are more practical or cost-effective than maintaining our own infrastructure.
+
+## 28.8 Database Sharding
+
+An **instance** is a running deployment of a service, such as a database server running on a virtual machine or container.
+
+Imagine we have one vector database instance containing 100 million vectors.
+
+As our application grows, searching and managing all those vectors on one instance may become expensive or inefficient.
+
+We can use **database sharding** to split the data across multiple database instances.
+
+Example:
+
+```text
+                Application
+                     |
+                     v
+                Query Router
+                     |
+          +----------+----------+
+          |          |          |
+          v          v          v
+       Shard 1    Shard 2    Shard 3
+       Instance 1 Instance 2 Instance 3
+          |          |          |
+       Vectors    Vectors    Vectors
+       1–33M      34–66M     67–100M
+```
+
+Each shard stores part of the total dataset.
+
+When a query arrives:
+
+1. The query router determines which shard or shards contain the relevant data.
+2. The query is sent to those shards.
+3. Each shard performs its search.
+4. Results are combined and ranked.
+5. The final Top-K results are returned.
+
+If the query could match documents across all shards, we may need to search all of them and merge their results.
+
+Benefits:
+- Distributes storage across multiple instances.
+- Distributes query workload.
+- Allows horizontal scaling by adding more instances.
+- Can improve throughput and capacity.
+
+Trade-offs:
+- More infrastructure complexity.
+- Results must sometimes be merged across shards.
+- Poor shard distribution can create bottlenecks.
+
+## 28.9 Quick Revision
+
+| Technique | Main purpose |
+|---|---|
+| Smaller / quantized LLMs | Reduce inference cost and latency |
+| Prompt optimization | Reduce input tokens |
+| Output token limits | Reduce generation cost |
+| Smaller Top-K | Reduce retrieved context |
+| Model routing | Use the cheapest sufficient model |
+| Exact caching | Reuse identical previous responses |
+| Semantic caching | Reuse responses for similar queries |
+| Skip unnecessary components | Reduce pipeline latency |
+| Quantized embeddings | Reduce vector storage and search cost |
+| Multi-tenancy | Isolate data belonging to different users |
+| Tiered storage | Balance storage cost and access speed |
+| Database sharding | Distribute data across multiple database instances |
+
+**Main idea:** Optimize the cost and latency of each component without unnecessarily sacrificing the quality of the final answer.
+
